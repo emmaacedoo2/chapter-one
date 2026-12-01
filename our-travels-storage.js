@@ -1,5 +1,8 @@
 // Set these two public values only after applying travels-setup.md.
-const TravelBackend = { url: '', publishableKey: '' };
+const TravelBackend = {
+  url: 'https://yeyrfmpsjlelgsuabwqj.supabase.co',
+  publishableKey: 'sb_publishable_TMv7kRqXofdn-PnGghcfLQ_vNcUe6I2'
+};
 
 const TravelStorage = {
   active: false,

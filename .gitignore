@@ -1,0 +1,3 @@
+# Local Supabase setup copies may contain personal identifiers.
+/supabase-step-1.sql
+/supabase-step-2.sql
