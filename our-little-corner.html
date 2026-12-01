@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#821d30">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Little Corner · Chapter One</title>
+  <title>Our Little Corner · Chapter One</title>
   <link rel="manifest" href="corner.webmanifest">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="our-little-corner.css">
+  <link rel="stylesheet" href="365-days.css">
+  <link rel="stylesheet" href="surprises-extra.css">
+  <link rel="stylesheet" href="our-little-corner.css?v=illustrated">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
@@ -25,30 +27,109 @@
       <a href="movie-night.html">Movie Night</a>
       <a href="our-bucket-list.html">Bucket List</a>
       <a href="our-travels.html">Travels</a>
-      <a href="little-surprises.html">Little Surprises</a>
       <a href="our-arcade.html">Arcade</a>
-      <a href="our-little-corner.html" aria-current="page">Little Corner</a>
+      <a href="our-little-corner.html" aria-current="page">Our Little Corner</a>
     </nav>
   </header>
   <script src="navigation.js" defer></script>
   <div class="site-background" aria-hidden="true"></div>
   <main class="corner-page">
-    <header class="corner-hero">
-      <div><p class="eyebrow">CHAPTER ONE / JUST THE TWO OF US</p><h1>Little<br><em>Corner.</em></h1><p>A little space for the big feelings, the small moments, and everything in between.</p><a class="hero-link" href="#mood-board">COME ON IN <span aria-hidden="true">↗</span></a></div>
-      <div class="hero-stamp" aria-hidden="true"><span>DOM + EMMA</span><strong>♥</strong><span>ALWAYS ON THE SAME TEAM</span></div>
-    </header>
-    <aside class="prototype"><strong>♡ A little heads-up</strong><span>Single-browser prototype: entries stay in this browser and do not sync between devices. Anyone using this browser can read them. Notifications aren’t connected yet.</span></aside>
-    <section class="identity card" aria-labelledby="identity-title"><div><p class="eyebrow">FIRST THINGS FIRST</p><h2 id="identity-title">Who’s here?</h2><p>Choose who you’re writing as.</p></div><div class="profile-select" role="group" aria-label="Choose your profile"><button type="button" data-profile="Dom"><span>D</span> Dom</button><button type="button" data-profile="Emma"><span>E</span> Emma</button></div></section>
-    <section id="mood-board" class="section-block"><div class="section-heading"><div><p class="eyebrow">THE FEELINGS DEPARTMENT / 01</p><h2>How are we feeling?</h2><p>A little snapshot of where our hearts are today.</p></div><span class="heading-doodle" aria-hidden="true">✳</span></div>
-      <div class="mood-layout"><div class="profiles" id="mood-profiles"></div><form class="card mood-form" id="mood-form"><p class="card-label">YOUR TURN <span>✦</span></p><h3>Pick your mood</h3><div class="mood-options" role="group" aria-label="Choose a mood"><button type="button" data-mood="Happy">☀️ Happy</button><button type="button" data-mood="Loved">♥ Loved</button><button type="button" data-mood="Missing you">💭 Missing you</button><button type="button" data-mood="Tired">☾ Tired</button><button type="button" data-mood="Sad">☁ Sad</button><button type="button" data-mood="Stressed">〰 Stressed</button><button type="button" data-mood="Excited">✦ Excited</button></div><label for="mood-note">A little context <span>(optional)</span></label><input id="mood-note" maxlength="200" placeholder="What’s on your mind?" ><button class="primary" type="submit">Update my mood ↗</button></form></div>
-    </section>
-    <section class="notes-section section-block" aria-labelledby="notes-title"><div class="section-heading"><div><p class="eyebrow">WORDS WORTH KEEPING / 02</p><h2 id="notes-title">Little Notes<span class="red-dot">.</span></h2><p>For the things we never want to leave unsaid.</p></div><span class="heading-doodle" aria-hidden="true">✉</span></div><div class="notes-layout"><form class="card note-compose" id="note-form"><p class="card-label">A NOTE FROM <span id="note-author">DOM</span></p><h3>Dear you,</h3><label class="sr-only" for="note-text">Your note</label><textarea id="note-text" maxlength="1000" required placeholder="Just wanted to say..."></textarea><div class="note-actions"><button class="primary" type="submit" name="action" value="quiet">Save quietly</button><button class="secondary" type="submit" name="action" value="notify">Send with notification ↗</button></div><p class="small-print">Notification delivery is not available yet. “Send” saves the note here only.</p></form><div class="card notes-inbox"><div class="inbox-heading"><div><p class="card-label">THE KEEPSAKES</p><h3>Notes to us</h3></div><span>♡</span></div><div id="notes-list" class="notes-list"></div></div></div></section>
-    <section class="bottom-grid"><div class="hug-card"><p class="eyebrow">A LITTLE CLOSER</p><h2>Some days just<br>need a hug.</h2><p>Leave a little signal when words aren’t quite enough.</p><button type="button" id="hug-button">I need a hug ♡</button><p id="hug-status" aria-live="polite"></p></div><form class="card checkin" id="checkin-form"><p class="eyebrow">OPTIONAL / ONCE A DAY, OR WHENEVER</p><h2>Little check-in<span class="red-dot">.</span></h2><p>What’s one thing you’d like the other to know today?</p><label class="sr-only" for="checkin-text">Your check-in</label><textarea id="checkin-text" maxlength="300" required placeholder="Today, I’m feeling..."></textarea><button class="secondary" type="submit">Save check-in ↗</button><div id="checkin-list"></div></form></section>
-    <p class="corner-footer">MADE FOR DOM &amp; EMMA <span>♥</span> ONE LITTLE MOMENT AT A TIME</p><p class="setup-link"><a href="corner-setup.md">Future setup guide</a></p>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
-  </main>
-  <script src="our-little-corner.js"></script>
 
+    <div id="corner-home">
+      <header class="corner-intro"><p class="eyebrow">DOM &amp; EMMA</p><h1>Our Little Corner</h1><p>Eight little things, just for us.</p></header>
+      <nav class="corner-activities" aria-label="Our eight activities"><a class="corner-activity" href="#memories"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#memories"/></svg></span><strong>365 Days of Us</strong><small>Scratch to reveal a memory</small><span class="activity-arrow" aria-hidden="true">↗</span></a>
+<a class="corner-activity" href="#letters"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#letters"/></svg></span><strong>Open When...</strong><small>Eight letters for the moments you need them</small><span class="activity-arrow" aria-hidden="true">↗</span></a>
+<a class="corner-activity" href="#coupons"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#coupons"/></svg></span><strong>Love Coupons</strong><small>Little gifts to redeem</small><span class="activity-arrow" aria-hidden="true">↗</span></a>
+<a class="corner-activity" href="#booth"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#booth"/></svg></span><strong>Our Photo Booth</strong><small>Make a strip to keep</small><span class="activity-arrow" aria-hidden="true">↗</span></a>
+<a class="corner-activity" href="spanish-with-emma.html"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#spanish"/></svg></span><strong>Spanish with Emma</strong><small>Your favorite Spanish teacher.</small><span class="activity-arrow" aria-hidden="true">↗</span></a>
+<a class="corner-activity" href="#crossword"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#crossword"/></svg></span><strong>Our Crossword</strong><small>Clues from our story</small><span class="activity-arrow" aria-hidden="true">↗</span></a>
+<a class="corner-activity" href="#chaos"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#chaos"/></svg></span><strong>This or That: Chaos Edition</strong><small>Impossible choices. Questionable logic.</small><span class="activity-arrow" aria-hidden="true">↗</span></a>
+<a class="corner-activity" href="#spiders"><span class="activity-art" aria-hidden="true"><svg viewBox="0 0 180 92" focusable="false"><use href="images/corner-activities.svg#spiders"/></svg></span><strong>Find the Hidden Spiders</strong><small>Follow the clues</small><span class="activity-arrow" aria-hidden="true">↗</span></a></nav>
+      <section class="corner-checkin card" aria-labelledby="checkin-title">
+        <header class="checkin-heading"><div><p class="checkin-kicker">Just between us</p><h2 id="checkin-title">How are we feeling today?</h2></div><span aria-hidden="true">♡</span></header>
+        <div class="profile-select" id="corner-profiles" role="group" aria-label="Local profile"><button type="button" data-profile="Dom">Dom</button><button type="button" data-profile="Emma">Emma</button></div>
+        <div class="profiles" id="mood-profiles"></div>
+        <details><summary>Update my mood</summary>
+          <form id="mood-form" class="corner-inline">
+            <label>Mood <select id="corner-mood" required><option value="">Choose one</option><option>Happy</option><option>Loved</option><option>Missing you</option><option>Tired</option><option>Sad</option><option>Stressed</option><option>Excited</option></select></label>
+            <label>A little context <input id="mood-note" maxlength="200"></label><button class="primary">Save mood</button>
+          </form>
+        </details>
+        <div class="corner-gestures" aria-label="Send a little gesture">
+          <button class="secondary" data-gesture="Send a hug" type="button">Send a hug</button>
+          <button class="secondary" data-gesture="Send a kiss" type="button">Send a kiss</button>
+          <button class="secondary" data-gesture="I miss you" type="button">I miss you</button>
+          <button class="secondary" data-gesture="I need a hug" type="button">I need a hug</button>
+        </div>
+        <details><summary>Leave a note</summary><form id="note-form" class="corner-inline"><label>Your note <textarea id="note-text" maxlength="1000" required></textarea></label><button class="primary">Save note</button></form></details>
+        <details><summary>Little check-in</summary><form id="checkin-form" class="corner-inline"><label>What would you like the other to know? <textarea id="checkin-text" maxlength="300" required></textarea></label><button class="primary">Save check-in</button></form><div id="checkin-list"></div></details>
+        <details id="corner-inbox"><summary>Recent activity <span id="corner-unread"></span></summary><div id="notes-list" class="notes-list"></div></details>
+      </section>
+    </div>
+    <div id="corner-experience" hidden>
+      <a class="extra-back" href="our-little-corner.html">← Our Little Corner</a>
+      <div data-activity="memories" hidden><section class="memories" aria-labelledby="memories-title">
+      <div class="memories-heading">
+        <span class="memories-kicker">✦ a little love story, every day ✦</span>
+        <h2 id="memories-title">365 Days <em>of Us</em></h2>
+        <p>One year. One little memory at a time.<br>Scratch to uncover a piece of our story, Dom &amp; Emma.</p>
+        <div class="memories-progress"><span id="memory-count">0 / 365 memories revealed</span><div class="progress-track"><div id="memory-progress-bar"></div></div></div>
+      </div>
+      <div class="memory-layout">
+        <div class="memory-main">
+          <div class="memory-card-heading"><span id="memory-day">OUR STORY BEGINS</span><span>✦</span></div>
+          <p id="memory-date" class="memory-date"></p>
+          <label class="memory-picker" for="memory-select">Choose an available day <select id="memory-select"></select></label>
+          <div id="scratch-card" class="scratch-card" hidden>
+            <div id="memory-photo" class="memory-photo"></div>
+            <canvas id="scratch-canvas" aria-label="Scratch this card to reveal the memory"></canvas>
+          </div>
+          <div id="memory-locked" class="memory-locked"><span>♡</span><strong>Good things are worth the wait.</strong><p>Our first memory arrives December 8, 2026.</p></div>
+          <p id="memory-caption" class="memory-caption"></p>
+          <p id="scratch-hint" class="scratch-hint" hidden>✧ Scratch with your finger or mouse to reveal ✧</p>
+          <button id="reveal-memory" class="memory-button" type="button" hidden>Reveal this memory ♡</button>
+          <p id="memory-complete" class="memory-complete" hidden>365 days, 365 little pieces of us. Here’s to every chapter still to come. ♡</p>
+        </div>
+        <aside class="memory-sidebar">
+          <span class="sidebar-icon">🕸</span><h3>To be continued...</h3>
+          <p id="future-message"></p>
+          <div id="future-list" class="future-list"></div>
+          <span class="sidebar-signoff">with love, always ♡</span>
+        </aside>
+      </div>
+      <div class="memory-gallery-heading"><div><span class="memories-kicker">THE STORY SO FAR</span><h3>Our Unlocked Memories</h3></div><span>♡</span></div>
+      <p id="gallery-empty" class="gallery-empty">Your revealed memories will find their home here.</p>
+      <div id="memory-gallery" class="memory-gallery"></div>
+      <p id="memory-countdown" class="memory-note"></p>
+    </section></div>
+      <section data-activity="letters" class="extra-panel" hidden><h2>Open When...</h2><p>Eight little pieces of my heart, for whenever you need them.</p><p id="letter-progress" aria-live="polite"></p><div id="letter-list" class="letter-list"></div></section>
+      <section data-activity="booth" class="extra-panel photo-booth" hidden><div class="booth-strip" aria-hidden="true"><i></i><i></i><i></i></div><div><h2>Our Photo Booth</h2><p>Make another memory, one strip at a time.</p><a class="primary" href="https://mysketchbooth.com/" target="_blank" rel="noopener noreferrer">Open the Photo Booth ↗</a></div></section>
+      <section id="crossword" data-activity="crossword" hidden class="extra-panel"><span class="extra-kicker">A LITTLE BRAIN TEASER</span><h2>Our Crossword</h2><p>Tap a square, then type a letter. Tap an intersection again to switch direction. Answers have no spaces.</p><div class="crossword-layout"><div><div id="crossword-grid" class="crossword-grid" aria-label="Crossword grid"></div><p id="crossword-status" class="extra-status" aria-live="polite"></p><div class="extra-actions"><button type="button" id="crossword-check">Check Answers</button><button type="button" id="crossword-hint">Hint</button><button type="button" id="crossword-reveal">Reveal Letter</button><button type="button" id="crossword-reset">Reset</button></div></div><div class="clues"><div><h3>Across →</h3><ol id="across-clues"></ol></div><div><h3>Down ↓</h3><ol id="down-clues"></ol></div></div></div></section>
+      <section id="chaos" data-activity="chaos" hidden class="extra-panel chaos-panel"><span class="extra-kicker">NO WRONG ANSWERS. PROBABLY.</span><h2>This or That: Chaos Edition 😂</h2><p id="chaos-progress"></p><h3 id="chaos-question">Which chaos are you choosing?</h3><div id="chaos-choices" class="chaos-choices"><button type="button"></button><span>OR</span><button type="button"></button></div><p id="chaos-reaction" class="extra-status" aria-live="polite"></p><div class="extra-actions"><button type="button" id="chaos-skip">Skip →</button><button type="button" id="chaos-replay" hidden>Play again ↻</button></div><p id="chaos-compare" aria-live="polite"></p></section>
+      <section id="coupons" data-activity="coupons" hidden class="extra-panel"><span class="extra-kicker">A LITTLE BOOK OF LOVE</span><h2>Love Coupons 🎟️</h2><p>Redeem a little gift whenever the mood strikes ♡</p>
+  <details><summary>Create a coupon</summary><form id="coupon-form" class="corner-inline"><label>Title <input maxlength="100" required></label><label>Gift <textarea maxlength="300" required></textarea></label><label><input type="checkbox"> Reusable</label><button class="secondary">Give coupon</button></form></details><div id="coupon-grid" class="coupon-grid"></div></section>
+      <section data-activity="spiders" class="extra-panel" hidden><h2>Find the Hidden Spiders</h2><p>Eight little spiders. One big surprise.</p><progress id="spider-progress" max="8" value="0" aria-label="Spiders found"></progress><div id="spider-collection" class="spider-collection"></div><details><summary>Show hints</summary><ol id="spider-hints"></ol></details><div id="spider-reward" aria-live="polite"></div></section>
+    </div>
+    <details class="corner-settings card">
+      <summary><strong>Settings</strong><span id="corner-connection" role="status">Local only · Progress stays in this browser.</span></summary>
+      <div class="corner-settings-body">
+      <p>Local mode saves progress here. Connected mode uses your signed-in account to share supported activity.</p>
+      <form id="corner-login" class="corner-inline" hidden><label>Email <input type="email" autocomplete="username" required></label><label>Password <input type="password" autocomplete="current-password" required></label><button class="secondary">Sign in</button></form>
+      <button id="corner-logout" class="secondary" type="button" hidden>Sign out</button>
+      <details id="corner-imports"><summary>Import private content on this device</summary>
+        <form id="corner-import" class="corner-inline"><label>Choose photos, letters, captions or a video <input type="file" multiple accept="image/*,video/mp4,.json"></label><button class="secondary">Import</button></form>
+        <p>Files stay in this browser. For the eight letters in shared mode, use the <a href="travels-setup.md#batch-import-the-eight-private-letters">private Supabase import</a>.</p>
+      </details>
+      </div>
+    </details>
+    <p id="status" class="status" role="status"></p>
+  </main>
+  <script src="our-travels-storage.js" defer></script>
+  <script src="corner-hunt.js" defer></script>
+  <script src="corner-storage.js" defer></script>
+  <script src="our-little-corner.js?v=illustrated" defer></script>
+  <script src="365-days.js" defer></script>
+  <script src="surprise-games.js" defer></script>
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>
 </html>

@@ -20,3 +20,9 @@ document.addEventListener('keydown', (event) => {
 siteMenu.addEventListener('click', (event) => {
   if (event.target.closest('a')) setMenuOpen(false);
 });
+
+if (!document.querySelector('script[src="corner-hunt.js"]')) {
+  const huntScript = document.createElement('script');
+  huntScript.src = 'corner-hunt.js';
+  document.body.append(huntScript);
+}

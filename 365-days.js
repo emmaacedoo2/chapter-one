@@ -1,21 +1,11 @@
 (() => {
   'use strict';
-  const TOTAL = 365;
-  const START = Date.UTC(2026, 11, 8);
-  const DAY = 86400000;
+  const { total: TOTAL, start: START, dayMs: DAY } = CornerClock;
   const STORAGE_KEY = 'chapter-one-365-revealed';
-  // Add optional captions by day number, for example: 1: 'Our first adventure'.
-  const captions = {};
-  // Replace this resolver with an authenticated private-storage URL provider later.
-  const photoUrl = day => `images/365-days/day-${String(day).padStart(3, '0')}.jpg`;
   const $ = id => document.getElementById(id);
   const dateFor = day => new Date(START + (day - 1) * DAY);
   const dateLabel = day => dateFor(day).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
-  const availableToday = () => {
-    const now = new Date();
-    const localDay = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    return Math.max(0, Math.min(TOTAL, Math.floor((localDay - START) / DAY) + 1));
-  };
+  const availableToday = () => CornerClock.available();
   let revealed = new Set();
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -26,31 +16,65 @@
   let lastPoint = null;
   const canvas = $('scratch-canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const isRevealed = day => CornerSync.active ? CornerSync.mine('memory').some(row => +row.id === day) : revealed.has(day);
+  let observer;
+  let revision = 0;
+  const blobUrls = new Set();
+  const active = () => location.hash === '#memories';
 
-  function makePhoto(day) {
+  function makePhoto(day, main = false) {
     const container = document.createElement('div');
     container.className = 'photo-placeholder';
     const heart = document.createElement('span'); heart.textContent = '♡';
     const label = document.createElement('strong'); label.textContent = `Memory ${String(day).padStart(3, '0')}`;
     const note = document.createElement('small'); note.textContent = 'A little moment waiting for its photo';
     container.append(heart, label, note);
-    const img = new Image();
-    img.alt = captions[day] || `Dom and Emma, memory ${day}`;
-    img.onload = () => { container.className = 'photo-loaded'; container.replaceChildren(img); };
-    img.src = photoUrl(day);
+    const load = async () => {
+      const generation = revision;
+      try {
+        const signed = CornerSync.active;
+        const body = signed ? await CornerSync.content('memory', day) : null;
+        const photo = signed ? (body?.photo ? await CornerSync.media(body.photo) : '') : await CornerFiles.get('day:' + day);
+        const caption = main ? (signed ? body?.text : await CornerFiles.get('memory-text:' + day)) : '';
+        if (generation !== revision || !container.isConnected || !active()) return;
+        if (main && isRevealed(day)) $('memory-caption').textContent = caption || '';
+        if (!photo) return;
+        const img = new Image();
+        img.alt = `Dom and Emma, memory ${day}`;
+        if (!main) img.loading = 'lazy';
+        img.decoding = 'async';
+        img.onload = () => { container.className = 'photo-loaded'; container.replaceChildren(img); };
+        img.src = signed ? photo : URL.createObjectURL(photo);
+        if (!signed) blobUrls.add(img.src);
+      } catch { note.textContent = 'This photograph could not be loaded.'; }
+    };
+    if (main || !observer) queueMicrotask(load);
+    else {
+      container.loadMemory = load;
+      observer.observe(container);
+    }
     return container;
   }
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...revealed])); } catch (_) { /* Keep in-memory progress if storage is blocked. */ }
   }
-  function reveal() {
-    if (!selected || selected > availableToday()) return;
-    revealed.add(selected); save(); render();
+  let revealing = false;
+  async function reveal() {
+    if (!selected || selected > availableToday() || revealing || isRevealed(selected)) return;
+    if (CornerSync.active) {
+      revealing = true;
+      const success = await CornerSync.put('memory', selected, {});
+      revealing = false;
+      if (!success) { $('scratch-hint').textContent = 'Could not save this reveal. Try again.'; paintCover(); return; }
+    } else { revealed.add(selected); save(); }
+    render();
   }
   function paintCover() {
     canvas.width = 600; canvas.height = 450;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#a33c50'; ctx.fillRect(0, 0, 600, 450);
+    const foil = ctx.createLinearGradient(0, 0, 600, 450);
+    foil.addColorStop(0, '#84334d'); foil.addColorStop(.45, '#b36777'); foil.addColorStop(1, '#682139');
+    ctx.fillStyle = foil; ctx.fillRect(0, 0, 600, 450);
     ctx.strokeStyle = 'rgba(255,242,230,.16)'; ctx.lineWidth = 2;
     for (let x = -450; x < 900; x += 45) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 450, 450); ctx.stroke(); }
     ctx.fillStyle = '#fff4e8'; ctx.textAlign = 'center';
@@ -83,9 +107,22 @@
   $('memory-select').addEventListener('change', event => { selected = Number(event.target.value); render(); });
 
   function render() {
+    if (!active()) return;
+    revision++;
+    observer?.disconnect();
+    for (const url of blobUrls) URL.revokeObjectURL(url);
+    blobUrls.clear();
+    observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        void entry.target.loadMemory();
+      }
+    }, { rootMargin: '120px' }) : null;
     const available = availableToday();
+    if (!selected) selected = available;
     if (selected > available) selected = available;
-    const visibleRevealed = [...revealed].filter(day => day <= available).sort((a, b) => a - b);
+    const visibleRevealed = Array.from({ length: available }, (_, i) => i + 1).filter(isRevealed);
     $('memory-count').textContent = `${visibleRevealed.length} / ${TOTAL} memories revealed`;
     $('memory-progress-bar').style.width = `${visibleRevealed.length / TOTAL * 100}%`;
     const picker = $('memory-select'); picker.replaceChildren();
@@ -97,13 +134,13 @@
     $('memory-day').textContent = selected ? `DAY ${String(selected).padStart(3, '0')} OF 365` : 'OUR STORY BEGINS';
     $('memory-date').textContent = selected ? dateLabel(selected) : 'December 8, 2026';
     $('scratch-card').hidden = !selected; $('memory-locked').hidden = !!selected;
-    $('memory-caption').textContent = selected && revealed.has(selected) ? (captions[selected] || 'A little piece of our story ♡') : '';
-    $('scratch-hint').hidden = !selected || revealed.has(selected);
-    $('reveal-memory').hidden = !selected || revealed.has(selected);
+    $('memory-caption').textContent = '';
+    $('scratch-hint').hidden = !selected || isRevealed(selected);
+    $('reveal-memory').hidden = !selected || isRevealed(selected);
     $('memory-complete').hidden = available < TOTAL;
     if (selected) {
-      $('memory-photo').replaceChildren(makePhoto(selected));
-      canvas.hidden = revealed.has(selected);
+      $('memory-photo').replaceChildren(makePhoto(selected, true));
+      canvas.hidden = isRevealed(selected);
       if (!canvas.hidden) paintCover();
     }
     $('future-message').textContent = available === TOTAL ? 'All 365 days are here. The rest of our story is still unwritten.' : `The next chapter ${available ? 'arrives' : 'begins'} ${dateLabel(available + 1)}.`;
@@ -119,12 +156,31 @@
       const button = document.createElement('button'); button.type = 'button'; button.className = 'gallery-item';
       const photo = document.createElement('div'); photo.className = 'gallery-photo'; photo.append(makePhoto(day));
       const title = document.createElement('strong'); title.textContent = `Day ${String(day).padStart(3, '0')}`;
-      const label = document.createElement('small'); label.textContent = captions[day] || dateLabel(day);
+      const label = document.createElement('small'); label.textContent = dateLabel(day);
       button.append(photo, title, label); button.addEventListener('click', () => { selected = day; render(); $('scratch-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); }); gallery.append(button);
     });
   }
-  render();
-  // Refresh when the local day changes, including after the tab was in the background.
-  setInterval(() => { const today = availableToday(); if (today !== windowDays) { windowDays = today; selected = today; render(); } }, 30000);
+  function tick() {
+    if (!active()) return;
+    const today = availableToday();
+    if (today !== windowDays) { windowDays = today; selected = today; render(); }
+    const minutes = Math.ceil(CornerClock.remaining() / 60000);
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor(minutes % 1440 / 60);
+    $('memory-countdown').textContent = minutes ? `Next unlock in ${days ? days + 'd ' : ''}${hours}h ${minutes % 60}m · New York time` : 'All 365 memories are unlocked.';
+  }
   let windowDays = availableToday();
+  for (const name of ['corner-memory-open', 'corner-update', 'corner-files']) window.addEventListener(name, () => { render(); tick(); });
+  window.addEventListener('hashchange', () => {
+    if (active()) return;
+    revision++;
+    observer?.disconnect();
+    for (const url of blobUrls) URL.revokeObjectURL(url);
+    blobUrls.clear();
+    $('memory-photo').replaceChildren();
+    $('memory-gallery').replaceChildren();
+  });
+  render();
+  tick();
+  setInterval(tick, 15000);
 })();

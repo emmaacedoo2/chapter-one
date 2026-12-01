@@ -1136,3 +1136,9 @@ button, input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.corner-spider-dock { max-width: 70rem; margin: 0 auto; min-height: 2.75rem; padding: 0 1rem; display: flex; align-items: center; justify-content: flex-end; gap: .4rem; }
+.corner-spider-dock span { color: #591d30; font-size: .75rem; }
+.corner-collectible { min-width: 44px; min-height: 44px; border: 0; color: #591d30; background: transparent; font-size: 1.1rem; cursor: pointer; }
+.corner-collectible:focus-visible { outline: 2px solid #591d30; border-radius: 50%; }
+.corner-spider-dock:is([data-spider="songs"], [data-spider="movies"], [data-spider="arcade"]) { justify-content: flex-start; }
+.corner-collectible::after { content: "·"; color: #8b1e2d; font-weight: 700; }
