@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>travels 🌍 • Chapter One</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="our-travels.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,7 +51,7 @@
 
     <header class="travels-header">
       <span class="travels-overline">Postcards from our story</span>
-      <h1 class="travels-title">travels 🌍</h1>
+      <h1 class="travels-title">Our Travels</h1>
       <p class="travels-intro">A journal of the places we’ve explored, separately and together, and the places we still want to see.</p>
     </header>
 
@@ -67,21 +68,33 @@
         <div class="travel-map-legend" aria-label="Map legend">
           <span><i class="legend-pin emma"></i> Emma</span>
           <span><i class="legend-pin dom"></i> Dom</span>
-          <span><i class="legend-pin together"></i> Both</span>
+          <span><i class="legend-pin together"></i> Together</span>
+          <span><i class="legend-pin separate"></i> Separately</span>
         </div>
         <div class="travel-map-filters" role="group" aria-label="Filter map pins">
           <button type="button" class="travel-filter active" data-map-filter="all" aria-pressed="true">All</button>
           <button type="button" class="travel-filter" data-map-filter="emma" aria-pressed="false">Emma</button>
           <button type="button" class="travel-filter" data-map-filter="dom" aria-pressed="false">Dom</button>
-          <button type="button" class="travel-filter" data-map-filter="both" aria-pressed="false">Both</button>
+          <button type="button" class="travel-filter" data-map-filter="together" aria-pressed="false">Together</button>
         </div>
       </div>
 
-      <div class="outline-map-scroll" tabindex="0" aria-label="Scrollable world map"><div id="travel-map" class="outline-map"><img src="images/mapa.jpg" alt="Outline world map" width="735" height="551"><div id="outline-pins"></div></div></div>
+      <div class="travel-atlas">
+        <div id="travel-map" class="travel-map" role="region" aria-label="Interactive world map"></div>
+        <button type="button" class="travel-secondary-button atlas-reset" id="map-reset">World view</button>
+      </div>
       <label class="map-place-picker">Find a visited place <select id="map-place-picker"><option value="">Choose a place</option></select></label>
       <div id="map-details" class="map-details" aria-live="polite">Choose a pin to explore the places there.</div>
       <p id="travel-map-status" class="travel-map-status" role="status">Loading the map and our starter places…</p>
 
+    </section>
+
+    <section class="travel-stats-card" aria-labelledby="travel-stats-title">
+      <div class="travel-section-heading">
+        <h2 id="travel-stats-title">How much of the world have we explored?</h2>
+        <p id="travel-total"></p>
+      </div>
+      <div id="travel-stats" class="travel-stats"></div>
     </section>
 
     <section class="connected-places" aria-labelledby="connected-title">
@@ -108,32 +121,22 @@
         </div>
         <button type="button" class="travel-primary-button" id="btn-add-destination">+ add a destination</button>
       </div>
-      <form id="destination-form" class="destination-form" hidden>
-        <label>
-          <span>Destination</span>
-          <input type="text" id="destination-name" maxlength="120" placeholder="somewhere we want to go…" required>
-        </label>
-        <label>
-          <span>A little note <small>(optional)</small></span>
-          <input type="text" id="destination-note" maxlength="240" placeholder="what should we do there?">
-        </label>
-        <label>
-          <span>Status</span>
-          <select id="destination-status">
-            <option value="dreaming">Dreaming of</option>
-            <option value="planning">Planning</option>
-            <option value="visited">We've been!</option>
-          </select>
-        </label>
-        <button type="submit" class="travel-secondary-button">save destination</button>
-      </form>
       <div id="destination-list" class="destination-list"></div>
     </section>
 
-    <p class="travel-local-note"><span aria-hidden="true">♡</span> These places are saved on this device for now. They are not shared between devices yet.</p>
+    <section class="travel-storage" aria-label="Travel journal storage">
+      <p id="travel-storage-status" role="status">Local only · Changes are saved in this browser.</p>
+      <form id="travel-sign-in" hidden>
+        <label>Email <input type="email" id="travel-email" autocomplete="username" required></label>
+        <label>Password <input type="password" id="travel-password" autocomplete="current-password" required></label>
+        <button class="travel-secondary-button">Sign in</button>
+      </form>
+      <button type="button" class="travel-secondary-button" id="travel-import" hidden>Import changes from this browser</button>
+      <button type="button" class="travel-secondary-button" id="travel-sign-out" hidden>Sign out</button>
+    </section>
   </main>
 
-  <div id="place-modal" class="travel-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="place-modal-title">
+  <dialog id="place-modal" class="travel-modal-overlay" aria-labelledby="place-modal-title">
     <form id="place-form" class="travel-modal-card">
       <div class="travel-modal-heading">
         <div>
@@ -169,9 +172,13 @@
           <input type="date" id="place-date">
         </div>
         <div class="travel-form-field">
-          <label for="place-photo">Photo URL <small>(optional)</small></label>
+          <label for="place-photo">Public photo URL <small>(optional)</small></label>
           <input type="url" id="place-photo" placeholder="https://…">
         </div>
+      </div>
+      <div class="travel-form-field" data-private-photo-field hidden>
+        <label for="place-private-photo">Private photo path <small>(optional)</small></label>
+        <input id="place-private-photo" maxlength="240" placeholder="travels/example.webp">
       </div>
       <div class="travel-form-field">
         <label for="place-notes">Notes <small>(optional)</small></label>
@@ -183,9 +190,9 @@
         <button type="submit" class="travel-primary-button">save place</button>
       </div>
     </form>
-  </div>
+  </dialog>
 
-  <div id="destination-modal" class="travel-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="destination-modal-title">
+  <dialog id="destination-modal" class="travel-modal-overlay" aria-labelledby="destination-modal-title">
     <form id="destination-edit-form" class="travel-modal-card">
       <div class="travel-modal-heading">
         <div>
@@ -198,6 +205,27 @@
       <div class="travel-form-field">
         <label for="destination-edit-name">Destination</label>
         <input type="text" id="destination-edit-name" maxlength="120" required>
+      </div>
+      <div class="travel-form-grid">
+        <div class="travel-form-field">
+          <label for="destination-edit-country">Country <small>(optional)</small></label>
+          <input id="destination-edit-country" maxlength="100">
+        </div>
+        <div class="travel-form-field">
+          <label for="destination-edit-priority">Priority</label>
+          <select id="destination-edit-priority">
+            <option value="normal">Someday</option>
+            <option value="high">High on our list</option>
+          </select>
+        </div>
+      </div>
+      <div class="travel-form-field">
+        <label for="destination-edit-photo">Public photo URL <small>(optional)</small></label>
+        <input type="url" id="destination-edit-photo" placeholder="https://…">
+      </div>
+      <div class="travel-form-field" data-private-photo-field hidden>
+        <label for="destination-edit-private-photo">Private photo path <small>(optional)</small></label>
+        <input id="destination-edit-private-photo" maxlength="240" placeholder="travels/example.webp">
       </div>
       <div class="travel-form-field">
         <label for="destination-edit-note">A little note</label>
@@ -217,9 +245,15 @@
         <button type="submit" class="travel-primary-button">save changes</button>
       </div>
     </form>
-  </div>
+  </dialog>
 
-  <script src="our-travels.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
+  <script src="our-travels-map.js?v=naples-labels" defer></script>
+  <script src="our-travels-storage.js?v=naples-ownership" defer></script>
+  <script src="our-travels.js?v=naples-labels" defer></script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>

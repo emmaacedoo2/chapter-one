@@ -102,28 +102,85 @@ test('Spain and Pittsburgh mount, preserve independent progress and run ten-ques
   }
 });
 
-test('custom map keeps 24 starter places, filtered ownership and proportionate markers', () => {
+test('geographic map keeps the starter places and offers access to clustered destinations', () => {
   const map = page();
+  map.load('our-travels-map.js');
+  map.load('our-travels-storage.js');
   map.load('our-travels.js');
-  map.run('TravelApp.places = TravelApp.makeSeedPlaces(); TravelApp.renderMap()');
-  assert.equal(map.run('TravelApp.places.length'), 24);
+  map.run(`
+    const markers = [];
+    const L = {
+      latLng: (lat, lng) => ({ lat, lng }),
+      divIcon: options => options,
+      marker: (center, options) => ({
+        addTo() { markers.push({ center, options, marker: this }); return this; },
+        bindPopup(content) { this.popup = content; },
+        bindTooltip() {},
+        getElement() { return { setAttribute() {} }; }
+      })
+    };
+    TravelMap.app = TravelApp;
+    TravelMap.projection = ([longitude, latitude]) => [longitude, -latitude];
+    TravelMap.map = {
+      project: position => ({ distanceTo: point =>
+        Math.hypot(position.lat - point.lat, position.lng - point.lng) * 2,
+        lat: position.lat, lng: position.lng })
+    };
+    TravelMap.markers = { clearLayers: () => { markers.length = 0; } };
+    TravelApp.places = TravelApp.makeSeedPlaces();
+    TravelApp.renderMap();
+  `);
+  assert.equal(map.run('TravelApp.places.length'), 25);
   const picker = map.get('map-place-picker');
-  assert.equal(picker.children.length, 25);
-  assert.equal(map.get('outline-pins').children.length, 7);
-  for (const pin of map.get('outline-pins').children) {
-    assert.ok(parseFloat(pin.style.left) > 0 && parseFloat(pin.style.left) < 100);
-    assert.ok(parseFloat(pin.style.top) > 0 && parseFloat(pin.style.top) < 100);
-  }
-  map.run('TravelApp.mapFilter = "both"; TravelApp.renderMap()');
-  assert.deepEqual(picker.children.slice(1).map(option => option.text.split(',')[0]).sort(),
-    ['Florida', 'Madrid', 'Naples', 'Pittsburgh']);
-  assert.ok(map.get('outline-pins').children.every(pin => pin.className === 'outline-pin both'));
-  map.get('outline-pins').children[0].listeners.click();
-  assert.match(map.get('map-details').innerHTML, /visited separately/);
+  assert.equal(picker.children.length, 26);
+  assert.match(map.run('markers.find(pin => pin.options.icon.className.includes("atlas-cluster")).marker.popup'),
+    /data-map-select="seed-madrid-spain"/);
+  assert.ok(map.run('markers.length < TravelApp.places.length'));
+  map.run('TravelApp.mapFilter = "together"; TravelApp.renderMap()');
+  assert.equal(picker.children.length, 5);
+  assert.equal(map.run('markers.length'), 3);
+  assert.ok(map.run('markers.every(pin => pin.options.icon.className.includes("together"))'));
+  assert.deepEqual(picker.children.slice(1).map(option => option.text),
+    ['Madrid, Spain · Together', 'Florida, United States · Together', 'Naples, Florida, United States · Together', 'Pittsburgh, United States · Together']);
   map.run('TravelApp.mapFilter = "dom"; TravelApp.renderMap()');
-  assert.equal(picker.children.length, 2);
-  assert.match(picker.children[1].text, /Saint Petersburg, Russia/);
+  assert.equal(picker.children.length, 6);
+  assert.match(picker.children.at(-1).text, /Saint Petersburg, Russia/);
+  assert.match(map.run('markers.find(pin => pin.options.title === "Madrid, Spain").marker.popup()'), /traveler-tag together">Together/);
+  assert.ok(picker.children.every(option => !option.text.startsWith('Naples, Italy')));
   map.run('TravelApp.mapFilter = "all"; TravelApp.destinations = [{id:"future",name:"Future",status:"dreaming"}]; TravelApp.renderDestinations();');
   assert.match(map.get('destination-list').innerHTML, /Future/);
-  assert.equal(map.run('TravelApp.places.length'), 24);
+  assert.equal(map.run('TravelApp.places.length'), 25);
+
+  const key = map.run('TravelApp.STORAGE_KEY');
+  map.data.set(key, JSON.stringify({ schemaVersion: 2, destinations: [{ id: 'saved-wishlist' }], places: [
+    { id: 'saved-naples', place: 'Naples', country: 'United States', latitude: 26.15, longitude: -81.8,
+      ownershipVersion: 3, visitedBy: ['emma', 'dom'], sharedTrip: false },
+    { id: 'saved-naples-fl', place: 'Naples, FL', country: 'United States of America',
+      latitude: 26.22, longitude: -81.72, visitedBy: ['dom'], notes: 'Saved Florida memory' },
+    { id: 'saved-naples-italy', place: 'Naples', country: 'Italy', latitude: 40.85, longitude: 14.27,
+      visitedBy: ['emma', 'dom'], sharedTrip: false }
+  ] }));
+  map.run('TravelApp.loadData(); TravelApp.renderMap()');
+  assert.equal(map.run('markers.length'), 2);
+  assert.equal(picker.children.length, 3);
+  const florida = map.run('markers.find(pin => pin.options.title === "Naples, Florida, United States")');
+  assert.match(florida.options.icon.className, /\btogether\b/);
+  assert.match(florida.marker.popup(), /traveler-tag together">Together/);
+  assert.match(florida.marker.popup(), /Saved Florida memory/);
+  const italy = map.run('markers.find(pin => pin.options.title === "Naples, Italy")');
+  assert.match(italy.options.icon.className, /\bemma\b/);
+  assert.match(italy.marker.popup(), /traveler-tag emma">Emma/);
+  assert.deepEqual(picker.children.slice(1).map(option => option.text),
+    ['Naples, Florida, United States · Together', 'Naples, Italy · Emma']);
+  assert.notEqual(picker.children[1].value, picker.children[2].value);
+  assert.notDeepEqual(italy.center, florida.center);
+  map.run('TravelApp.mapFilter = "together"; TravelApp.loadData(); TravelApp.renderMap()');
+  assert.deepEqual(picker.children.slice(1).map(option => option.text), ['Naples, Florida, United States · Together']);
+  assert.equal(map.run('markers.length'), 1);
+  const saved = JSON.parse(map.data.get(key));
+  assert.equal(saved.places.length, 3);
+  assert.equal(saved.places[0].sharedTrip, true);
+  assert.deepEqual(saved.places[0].individualVisitedBy, ['emma', 'dom']);
+  assert.deepEqual(saved.places[2].visitedBy, ['emma']);
+  assert.equal(saved.destinations[0].id, 'saved-wishlist');
 });
