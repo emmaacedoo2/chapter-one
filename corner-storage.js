@@ -85,43 +85,61 @@ const CornerSync = {
   emit() { window.dispatchEvent(new Event('corner-update')); },
   items(kind) { return this.rows.filter(row => row.kind === kind); },
   mine(kind) { return this.items(kind).filter(row => row.owner === this.identity?.id); },
-  status(text) { document.getElementById('corner-connection').textContent = text; },
-  async init() {
-    if (!TravelBackend.url || !TravelBackend.publishableKey) return;
+  sessionReady: false,
+  status(text) {
+    const status = document.getElementById('corner-connection');
+    if (status) status.textContent = text;
+  },
+  async init({ huntOnly = false } = {}) {
+    this.huntOnly = huntOnly;
+    this.sessionLoadFailed = false;
+    if (!TravelBackend.url || !TravelBackend.publishableKey) {
+      this.sessionReady = true;
+      this.emit();
+      return;
+    }
     const login = document.getElementById('corner-login');
     const logout = document.getElementById('corner-logout');
     try {
-      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm');
-      this.client = createClient(TravelBackend.url, TravelBackend.publishableKey);
-      login.hidden = false;
-      login.addEventListener('submit', async event => {
-        event.preventDefault();
-        const [email, password, button] = login.elements;
-        button.disabled = true;
-        try {
-          const { error } = await this.client.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
-          if (error) throw error;
-          login.reset();
-        } catch { this.status('Sign-in failed. Check your email and password.'); }
-        finally { button.disabled = false; }
-      });
-      logout.addEventListener('click', async () => {
-        const { error } = await this.client.auth.signOut({ scope: 'local' });
-        if (error) this.status('Sign-out failed. Try again.');
-      });
+      this.client = await TravelBackend.getClient();
+      if (login && logout) {
+        login.addEventListener('submit', async event => {
+          event.preventDefault();
+          const [email, password, button] = login.elements;
+          button.disabled = true;
+          try {
+            const { error } = await this.client.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
+            if (error) throw error;
+            login.reset();
+          } catch { this.status('Sign-in failed. Check your email and password.'); }
+          finally { button.disabled = false; }
+        });
+        logout.addEventListener('click', async () => {
+          const { error } = await this.client.auth.signOut({ scope: 'local' });
+          if (error) this.status('Sign-out failed. Try again.');
+        });
+      }
       this.client.auth.onAuthStateChange((event, session) => {
         if (!['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(event)) return;
+        const id = session?.user?.id || null;
+        if (this.account === id && (this.sessionReady || this.identity)) return;
+        const generation = ++this.generation;
+        this.account = id;
+        this.sessionReady = false;
+        this.identity = null;
+        this.rows = [];
+        this.signature = '';
+        if (login) login.hidden = Boolean(id);
+        if (logout) logout.hidden = !id;
+        this.emit();
         setTimeout(async () => {
-          const id = session?.user?.id;
-          if (id && this.identity?.id === id) return;
-          const generation = ++this.generation;
-          this.identity = null;
-          this.rows = [];
-          this.signature = '';
-          login.hidden = Boolean(id);
-          logout.hidden = !id;
-          this.emit();
-          if (!id) { this.status('Local only · Progress stays in this browser.'); return; }
+          if (generation !== this.generation) return;
+          if (!id) {
+            this.sessionReady = true;
+            this.status('Local only · Progress stays in this browser.');
+            this.emit();
+            return;
+          }
           this.status('Connecting to the shared Corner…');
           try {
             const { data, error } = await this.client.from('corner_profiles').select('user_id, display_name').eq('user_id', id).maybeSingle();
@@ -129,13 +147,22 @@ const CornerSync = {
             if (generation !== this.generation) return;
             this.identity = { id, name: data.display_name };
             await this.refresh();
-            this.emit();
-          } catch { if (generation === this.generation) this.status('Local only · This account cannot open the shared Corner.'); }
+          } catch {
+            if (generation === this.generation) this.status('This account could not connect to the shared Corner.');
+          } finally {
+            if (generation === this.generation) {
+              this.sessionReady = true;
+              this.emit();
+            }
+          }
         }, 0);
       });
       setInterval(() => { if (!document.hidden) void this.refresh(); }, 12000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) void this.refresh(); });
-    } catch { this.status('Local only · Shared storage could not load.'); }
+    } catch {
+      this.sessionLoadFailed = true;
+      this.status('Local only · Shared storage could not load.');
+    }
   },
   async refresh() {
     if (!this.active) return;
@@ -144,8 +171,9 @@ const CornerSync = {
     try {
       const rows = [];
       for (let offset = 0; ; offset += 500) {
-        const { data, error } = await this.client.from('corner_items').select('kind,id,owner,payload,updated_at')
-          .order('kind').order('owner').order('id').range(offset, offset + 499);
+        let query = this.client.from('corner_items').select('kind,id,owner,payload,updated_at');
+        if (this.huntOnly) query = query.eq('kind', 'spider').eq('owner', this.identity.id);
+        const { data, error } = await query.order('kind').order('owner').order('id').range(offset, offset + 499);
         if (error) throw error;
         rows.push(...data);
         if (data.length < 500) break;
@@ -166,13 +194,13 @@ const CornerSync = {
     if (!this.active) return false;
     const generation = this.generation;
     try {
-      const { error } = await this.client.from('corner_items').upsert({
-        kind, id: String(id), owner: this.identity.id, payload, updated_at: new Date().toISOString()
-      });
+      const row = { kind, id: String(id), owner: this.identity.id, payload, updated_at: new Date().toISOString() };
+      const { error } = await this.client.from('corner_items').upsert(row);
       if (error) throw error;
       if (generation !== this.generation) return false;
+      if (kind === 'spider' && !this.mine(kind).some(item => item.id === row.id)) this.rows.push(row);
       await this.refresh();
-      return true;
+      return generation === this.generation;
     } catch {
       if (generation === this.generation) this.status('The shared change could not be saved.');
       return false;

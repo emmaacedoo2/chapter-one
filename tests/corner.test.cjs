@@ -18,6 +18,8 @@ class Element {
   open = false;
   classList = { toggle() {}, remove() {}, add() {} };
   append(...nodes) { this.children.push(...nodes); nodes.forEach(node => { node.parentElement = this; }); }
+  prepend(node) { this.children.unshift(node); node.parentElement = this; }
+  after(node) { this.parentElement.append(node); }
   replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
   setAttribute(key, value) { this.attributes[key] = value; }
   addEventListener(type, callback) { (this.listeners[type] ||= []).push(callback); }
@@ -53,7 +55,7 @@ function browser(now = '2026-12-09T12:00:00Z') {
   }
   const sandbox = vm.createContext({
     document, window, location, localStorage, console, queueMicrotask, Date: FixedDate,
-    URL, Event, crypto: { randomUUID }, confirm: () => true,
+    URL, URLSearchParams, Event, crypto: { randomUUID }, confirm: () => true,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0
   });
   const run = code => vm.runInContext(code, sandbox);
@@ -135,12 +137,13 @@ test('Corner preserves saved notes, opens each letter once, and unlocks the rewa
   run('CornerHunt.ids().slice(1,-1).forEach(id=>CornerHunt.collect(id))');
   await window.fire('corner-spiders');
   assert.equal(get('spider-progress').value, 7);
-  assert.match(get('spider-reward').children[0].textContent, /7\/8 found/);
+  assert.equal(get('spider-count').textContent, '7/8 spiders found');
+  assert.equal(get('spider-reward').children[0].textContent, 'Find all 8 spiders to unlock your surprise.');
   run('CornerHunt.collect("corner")');
   location.hash = '#spiders';
   await window.fire('corner-spiders');
   assert.equal(get('spider-progress').value, 8);
-  assert.equal(get('spider-reward').children[0].textContent, 'You found them all, baby!');
+  assert.equal(get('spider-reward').children[0].textContent, 'You found them all, Rati!');
 });
 
 test('original coupons load legacy redemptions and a new single-use coupon only redeems once', async () => {
@@ -162,17 +165,117 @@ test('original coupons load legacy redemptions and a new single-use coupon only 
   assert.equal(get('coupon-grid').children[1].children.at(-1).disabled, true);
 });
 
-test('the treasure hunt mounts one collectible on every host, including Songs without a signature', () => {
-  const { get, run } = browser();
-  run(`
-    document.body = document.getElementById('test-body');
-    for (const page of Object.keys(CornerHunt.sites)) {
-      location.pathname = '/' + page;
+test('each of the eight collectible hosts mounts one tap target and renders the same discovery card', async () => {
+  const pages = browser().run('Object.keys(CornerHunt.sites)');
+  for (const page of pages) {
+    const { get, run, location } = browser();
+    location.pathname = '/' + page;
+    run(`
+      document.body = document.getElementById('test-body');
+      const anchor = document.getElementById('test-anchor');
+      document.body.append(anchor);
+      document.querySelector = () => anchor;
+      CornerSync.sessionReady = true;
       CornerHunt.mount();
-    }
+      CornerHunt.mount();
+    `);
+    const body = get('test-body');
+    const docks = [...body.children, ...get('test-anchor').children].filter(el => el.dataset.spider);
+    assert.equal(docks.length, 1, page);
+    const button = docks[0].children[0];
+    assert.equal(button.attributes['aria-label'], 'Collect hidden spider');
+    assert.match(button.innerHTML, /<svg/);
+    assert.equal(button.hidden, false);
+    await button.fire('click');
+    await button.fire('click');
+    assert.equal(button.hidden, true, page);
+    const [notice] = body.children.find(el => el.attributes.role === 'status').children;
+    assert.equal(notice.children[0].textContent, 'Spider found!');
+    assert.match(notice.children[0].children[0].innerHTML, /<svg/);
+    assert.equal(notice.children[1].textContent, '1/8 collected');
+    assert.equal(notice.children[2].value, 1);
+    assert.equal(notice.children[2].max, 8);
+    assert.equal(notice.children[3].textContent, '7 more to go...');
+    run(`
+      localStorage.setItem(CornerHunt.key, JSON.stringify(CornerHunt.ids().filter(
+        id => id !== CornerHunt.sites[location.pathname.slice(1)][0]
+      )));
+    `);
+    await button.fire('click');
+    const [complete] = body.children.find(el => el.attributes.role === 'status').children;
+    assert.equal(complete.children[1].textContent, '8/8 collected');
+    assert.equal(complete.children[2].value, 8);
+    assert.equal(complete.children.length, 3);
+  }
+});
+
+test('Calendar and Travels mount before auth resolves and hide prior finds without changing them', async () => {
+  for (const [page, id] of [['our-calendar.html', 'calendar'], ['our-travels.html', 'travels']]) {
+    const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
+    assert.match(html, /corner-hunt\.js\?[^"]+" data-hunt-session defer/);
+    const { get, run, data, window, location } = browser();
+    location.pathname = '/' + page;
+    data.set('chapter-one.corner.spiders', JSON.stringify([id]));
+    run(`
+      document.body = document.getElementById('test-body');
+      document.querySelector = () => document.getElementById('test-anchor');
+      CornerHunt.mount();
+    `);
+    const dock = get('test-anchor').children[0];
+    const button = dock.children[0];
+    assert.equal(dock.dataset.spider, id);
+    assert.equal(button.hidden, false);
+    await button.fire('click');
+    assert.match(get('test-body').children[0].textContent, /Connecting/);
+    assert.deepEqual(JSON.parse(data.get('chapter-one.corner.spiders')), [id]);
+    run('CornerSync.sessionReady = true');
+    await window.fire('corner-update');
+    assert.equal(button.hidden, true);
+    assert.deepEqual(JSON.parse(data.get('chapter-one.corner.spiders')), [id]);
+  }
+});
+
+test('hints reveal individually and disappear after collection', async () => {
+  const { get, run, load, window } = browser();
+  load('our-little-corner.js');
+  const hints = get('spider-hints');
+  assert.equal(hints.children.length, 8);
+  assert.ok(hints.children.every(item => item.children[1].hidden));
+  const [button, clue] = hints.children[1].children;
+  await button.fire('click');
+  assert.equal(clue.hidden, false);
+  assert.equal(clue.textContent, 'Look where our favorite music lives.');
+  assert.equal(hints.children[0].children[1].hidden, true);
+  run('CornerHunt.collect("songs")');
+  await window.fire('corner-spiders');
+  assert.equal(hints.children.length, 7);
+  assert.ok(hints.children.every(item => item.children[1].hidden));
+});
+
+test('authenticated progress ignores other accounts and preserves unattributed browser finds', async () => {
+  const { get, data, run, load, window } = browser();
+  load('our-little-corner.js');
+  run(`
+    localStorage.setItem(CornerHunt.key, JSON.stringify(CornerHunt.ids()));
+    CornerSync.account = 'emma';
+    CornerSync.identity = { id: 'emma' };
+    CornerSync.rows = CornerHunt.ids().map(id => ({kind: 'spider', owner: 'dom', id}));
+    CornerSync.rows.push({kind: 'spider', owner: 'emma', id: 'story'});
+    CornerSync.client = {from: () => ({upsert: async row => {
+      if (row.owner !== 'emma' || row.id !== 'songs') throw Error('Wrong spider owner or ID');
+      return {};
+    }})};
+    CornerSync.refresh = async () => {};
   `);
-  const docks = get('test-body').children;
-  assert.equal(docks.length, 8);
-  assert.equal(new Set(docks.map(dock => dock.dataset.spider)).size, 8);
-  assert.ok(docks.every(dock => dock.children[0].attributes['aria-label'] === 'Collect hidden spider'));
+  await window.fire('corner-update');
+  assert.equal(get('spider-progress').value, 1);
+  assert.equal(await run('CornerHunt.collect("songs")'), true);
+  assert.equal(await run('CornerHunt.collect("songs")'), false);
+  await window.fire('corner-spiders');
+  assert.equal(get('spider-progress').value, 2);
+  run('CornerSync.account = "dom"; CornerSync.identity = {id: "dom"}');
+  await window.fire('corner-update');
+  assert.equal(get('spider-progress').value, 8);
+  assert.match(get('spider-reward').children[1].className, /hunt-player/);
+  assert.equal(JSON.parse(data.get('chapter-one.corner.spiders')).length, 8);
 });

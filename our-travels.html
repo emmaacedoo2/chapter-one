@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>travels 🌍 • Chapter One</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=spider-hide-6">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="our-travels.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,6 +28,9 @@
     </nav>
   </header>
   <script src="navigation.js" defer></script>
+  <script src="our-travels-storage.js?v=spider-visibility-3" defer></script>
+  <script src="corner-storage.js?v=spider-visibility-3" defer></script>
+  <script src="corner-hunt.js?v=spider-hunt-8" data-hunt-session defer></script>
   <div class="site-background" aria-hidden="true"></div>
   <div class="corner-web corner-web-left" aria-hidden="true">
     <svg viewBox="0 0 100 100" class="corner-web-svg" fill="none" stroke="#242126" stroke-width="0.75" stroke-linecap="round">
@@ -64,11 +67,13 @@
       </div>
 
       <div class="travel-map-toolbar">
-        <div class="travel-map-legend" aria-label="Map legend">
-          <span><i class="legend-pin emma"></i> Emma</span>
-          <span><i class="legend-pin dom"></i> Dom</span>
-          <span><i class="legend-pin together"></i> Together</span>
-          <span><i class="legend-pin separate"></i> Separately</span>
+        <div class="travel-map-key">
+          <div class="travel-map-legend" aria-label="Map legend">
+            <span><i class="legend-pin emma"></i> Emma</span>
+            <span><i class="legend-pin dom"></i> Dom</span>
+            <span><i class="legend-pin together"></i> Together</span>
+            <span><i class="legend-pin separate"></i> Separately</span>
+          </div>
         </div>
         <div class="travel-map-filters" role="group" aria-label="Filter map pins">
           <button type="button" class="travel-filter active" data-map-filter="all" aria-pressed="true">All</button>
@@ -251,7 +256,6 @@
   <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" defer></script>
   <script src="our-travels-map.js?v=naples-labels" defer></script>
-  <script src="our-travels-storage.js?v=naples-ownership" defer></script>
   <script src="our-travels.js?v=naples-labels" defer></script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>

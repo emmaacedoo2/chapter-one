@@ -1136,9 +1136,69 @@ button, input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-.corner-spider-dock { max-width: 70rem; margin: 0 auto; min-height: 2.75rem; padding: 0 1rem; display: flex; align-items: center; justify-content: flex-end; gap: .4rem; }
-.corner-spider-dock span { color: #591d30; font-size: .75rem; }
-.corner-collectible { min-width: 44px; min-height: 44px; border: 0; color: #591d30; background: transparent; font-size: 1.1rem; cursor: pointer; }
-.corner-collectible:focus-visible { outline: 2px solid #591d30; border-radius: 50%; }
-.corner-spider-dock:is([data-spider="songs"], [data-spider="movies"], [data-spider="arcade"]) { justify-content: flex-start; }
-.corner-collectible::after { content: "·"; color: #8b1e2d; font-weight: 700; }
+/* Collectibles use a small emblem inside a separate touch target. */
+.corner-spider-dock { display: flex; justify-content: end; color: #743847; }
+.corner-spider-dock:has(.corner-collectible[hidden]) { display: none; }
+.corner-collectible {
+  display: grid; place-items: center; position: relative; width: 44px; height: 44px;
+  flex: 0 0 44px; padding: 0; border: 0; color: inherit; background: transparent;
+  cursor: pointer; touch-action: manipulation;
+}
+.corner-collectible[hidden] { display: none; }
+.corner-collectible:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: 50%; }
+.corner-collectible svg { width: 16px; height: 16px; pointer-events: none; transform: rotate(-12deg); }
+.corner-spider-dock[data-spider="story"] { grid-column: 1 / -1; }
+.corner-spider-dock[data-spider="story"] button::before {
+  content: ""; position: absolute; top: -9px; left: 50%; width: 1px; height: 23px; background: currentColor;
+}
+.corner-spider-dock[data-spider="story"] svg { transform: rotate(180deg); }
+.corner-spider-dock[data-spider="songs"] { align-self: end; }
+.corner-spider-dock[data-spider="dates"] { width: min(100%, 300px); margin: 0 auto; }
+.corner-spider-dock[data-spider="movies"] { background: #442431; color: #daa69a; }
+.corner-spider-dock[data-spider="movies"] svg { transform: rotate(32deg); }
+/* Keep both emblems alongside their anchors, with their own space on narrow screens. */
+.calendar-heading-row, .travel-map-key {
+  display: flex; align-items: center; gap: .4rem; min-width: 0;
+}
+.calendar-heading-row { justify-content: center; }
+.travel-map-key { max-width: 100%; }
+.travel-map-key .travel-map-legend { min-width: 0; }
+.corner-spider-dock:is([data-spider="calendar"], [data-spider="travels"]) {
+  flex: 0 0 44px; color: #66182f;
+}
+.corner-spider-dock:is([data-spider="calendar"], [data-spider="travels"]) .corner-collectible::before {
+  content: ""; grid-area: 1 / 1; width: 32px; height: 32px;
+  border: 1px solid #c79491; border-radius: 50%; background: #fff5ea;
+}
+.corner-spider-dock:is([data-spider="calendar"], [data-spider="travels"]) svg {
+  grid-area: 1 / 1; width: 21px; height: 21px;
+}
+.corner-spider-dock[data-spider="arcade"] { color: #995444; }
+.corner-spider-dock[data-spider="arcade"] svg { transform: rotate(48deg); }
+.corner-spider-message {
+  position: fixed; z-index: 1000; bottom: max(1rem, env(safe-area-inset-bottom));
+  inset-inline: 1rem; margin-inline: auto; width: fit-content; max-width: calc(100% - 2rem);
+  border: 1px solid #d9a78d; border-radius: 12px; padding: .75rem 1rem;
+  background: #462032; color: #fff3e2; box-shadow: 0 8px 24px #29102645;
+  font: 600 .9rem/1.5 var(--font-sans, sans-serif); text-align: center; pointer-events: none;
+  animation: spider-discovery .3s ease-out both;
+}
+.corner-spider-message:empty { animation: none; clip-path: inset(50%); }
+.corner-discovery {
+  display: grid; gap: .25rem; min-width: min(11rem, 55vw); text-align: start;
+}
+.corner-discovery strong { display: flex; align-items: center; gap: .45rem; font-size: 1rem; }
+.corner-discovery strong span { display: grid; place-items: center; color: #efc2a5; }
+.corner-discovery svg { width: 16px; height: 16px; }
+.corner-discovery progress {
+  appearance: none; display: block; width: 100%; height: 5px; border: 0;
+  border-radius: 999px; overflow: hidden; background: #ffffff30; accent-color: #efc2a5;
+}
+.corner-discovery progress::-webkit-progress-bar { background: #ffffff30; }
+.corner-discovery progress::-webkit-progress-value { background: #efc2a5; border-radius: 999px; }
+.corner-discovery progress::-moz-progress-bar { background: #efc2a5; border-radius: 999px; }
+.corner-discovery small { color: #efcbbb; font-size: .8rem; }
+@keyframes spider-discovery {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}

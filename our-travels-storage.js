@@ -1,7 +1,12 @@
 // Set these two public values only after applying travels-setup.md.
 const TravelBackend = {
   url: 'https://yeyrfmpsjlelgsuabwqj.supabase.co',
-  publishableKey: 'sb_publishable_TMv7kRqXofdn-PnGghcfLQ_vNcUe6I2'
+  publishableKey: 'sb_publishable_TMv7kRqXofdn-PnGghcfLQ_vNcUe6I2',
+  getClient() {
+    return this.clientPromise ??= import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm')
+      .then(({ createClient }) => createClient(this.url, this.publishableKey))
+      .catch(error => { this.clientPromise = null; throw error; });
+  }
 };
 
 const TravelStorage = {
@@ -17,8 +22,7 @@ const TravelStorage = {
     this.importButton = document.getElementById('travel-import');
     this.signOut = document.getElementById('travel-sign-out');
     try {
-      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm');
-      this.client = createClient(TravelBackend.url, TravelBackend.publishableKey);
+      this.client = await TravelBackend.getClient();
       this.form.addEventListener('submit', async event => {
         event.preventDefault();
         const button = this.form.querySelector('button');

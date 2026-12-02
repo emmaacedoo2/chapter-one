@@ -219,51 +219,62 @@
     $('letter-list').append(envelope);
   });
 
-  const foundSpiders = () => new Set([
-    ...CornerHunt.read(), ...CornerSync.items('spider').map(row => row.id)
-  ].filter(id => CornerHunt.ids().includes(id)));
-  let huntGeneration = 0;
-  async function drawHunt() {
-    const found = foundSpiders();
-    const generation = ++huntGeneration;
+  const revealedHints = new Set();
+  let huntIdentity;
+  let huntState;
+  function drawHunt() {
+    if (huntIdentity !== CornerSync.account) {
+      huntIdentity = CornerSync.account;
+      revealedHints.clear();
+    }
+    const found = new Set(CornerHunt.read());
+    const state = JSON.stringify([CornerSync.account, CornerSync.sessionReady, [...found].sort()]);
+    if (huntState === state) return;
+    huntState = state;
+    $('spider-count').textContent = found.size + '/8 spiders found';
     $('spider-progress').value = found.size;
     $('spider-collection').replaceChildren();
-    for (const [index, id] of CornerHunt.ids().entries()) {
-      const mark = node('span', found.has(id) ? '🕷' : String(index + 1), found.has(id) ? 'found' : '');
-      mark.setAttribute('aria-label', 'Spider ' + (index + 1) + (found.has(id) ? ' found' : ' missing'));
+    $('spider-hints').replaceChildren();
+    for (const [index, [id, , hint]] of Object.values(CornerHunt.sites).entries()) {
+      const collected = found.has(id);
+      const mark = node('span', '', collected ? 'found' : '');
+      mark.setAttribute('role', 'img');
+      mark.setAttribute('aria-label', 'Spider ' + (index + 1) + (collected ? ' found' : ' undiscovered'));
+      mark.innerHTML = CornerHunt.icon;
       $('spider-collection').append(mark);
+      if (collected || !CornerSync.sessionReady) continue;
+      const item = node('li');
+      const clue = node('p', hint);
+      const toggle = node('button', '');
+      toggle.type = 'button';
+      clue.id = 'spider-hint-' + id;
+      toggle.setAttribute('aria-controls', clue.id);
+      const updateHint = () => {
+        clue.hidden = !revealedHints.has(id);
+        toggle.textContent = (clue.hidden ? 'Reveal' : 'Hide') + ' hint ' + (index + 1);
+        toggle.setAttribute('aria-expanded', String(!clue.hidden));
+      };
+      toggle.addEventListener('click', () => {
+        if (revealedHints.has(id)) revealedHints.delete(id);
+        else revealedHints.add(id);
+        updateHint();
+      });
+      updateHint();
+      item.append(toggle, clue);
+      $('spider-hints').append(item);
     }
     const reward = $('spider-reward');
-    clearMedia(reward);
-    if (found.size < 8) { reward.append(node('p', '🔒 Anniversary video · ' + found.size + '/8 found')); return; }
-    reward.append(node('h3', 'You found them all, baby!', 'hunt-celebration'));
-    if (CornerSync.active && new Set(CornerSync.items('spider').map(row => row.id)).size < 8) {
-      reward.append(node('p', 'Saving your finds to the shared hunt…'));
+    reward.replaceChildren();
+    if (found.size < 8) {
+      reward.append(node('p', 'Find all 8 spiders to unlock your surprise.', 'hunt-locked'));
       return;
     }
-    if (location.hash !== '#spiders') return;
-    try {
-      const signed = CornerSync.active;
-      const video = signed ? await CornerSync.media('reward/anniversary.mp4') : await CornerFiles.get('reward');
-      if (generation !== huntGeneration || location.hash !== '#spiders') return;
-      if (video) mountMedia(reward, signed ? video : URL.createObjectURL(video), 'video');
-      else reward.append(node('p', 'The anniversary video is ready to be added.'));
-    } catch { if (generation === huntGeneration) reward.append(node('p', 'The anniversary video could not be loaded.')); }
+    reward.append(node('h3', 'You found them all, Rati!', 'hunt-celebration'));
+    const player = node('div', '', 'hunt-player');
+    player.append(node('p', 'Anniversary video coming soon.'));
+    reward.append(player);
   }
-  for (const [, hint] of Object.values(CornerHunt.sites)) $('spider-hints').append(node('li', hint));
-  let syncingSpiders = false;
-  async function syncSpiders() {
-    if (!CornerSync.active || syncingSpiders) return;
-    syncingSpiders = true;
-    const generation = CornerSync.generation;
-    try {
-      for (const id of CornerHunt.read()) {
-        if (generation !== CornerSync.generation) break;
-        if (!CornerSync.items('spider').some(row => row.id === id) && !await CornerSync.put('spider', id, {})) break;
-      }
-    } finally { syncingSpiders = false; }
-  }
-  window.addEventListener('corner-spiders', () => { void drawHunt(); void syncSpiders(); });
+  window.addEventListener('corner-spiders', drawHunt);
   window.addEventListener('corner-update', () => {
     renderCheckin();
     letterProgress();
@@ -272,7 +283,6 @@
       $('letter-list').querySelectorAll('details[open]').forEach(envelope => { envelope.open = false; });
     }
     void drawHunt();
-    void syncSpiders();
   });
   $('corner-import').addEventListener('submit', async event => {
     event.preventDefault();

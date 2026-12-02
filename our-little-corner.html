@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Our Little Corner · Chapter One</title>
   <link rel="manifest" href="corner.webmanifest">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=spider-notice-5">
   <link rel="stylesheet" href="365-days.css">
   <link rel="stylesheet" href="surprises-extra.css">
   <link rel="stylesheet" href="our-little-corner.css?v=illustrated">
@@ -108,7 +108,7 @@
       <section id="chaos" data-activity="chaos" hidden class="extra-panel chaos-panel"><span class="extra-kicker">NO WRONG ANSWERS. PROBABLY.</span><h2>This or That: Chaos Edition 😂</h2><p id="chaos-progress"></p><h3 id="chaos-question">Which chaos are you choosing?</h3><div id="chaos-choices" class="chaos-choices"><button type="button"></button><span>OR</span><button type="button"></button></div><p id="chaos-reaction" class="extra-status" aria-live="polite"></p><div class="extra-actions"><button type="button" id="chaos-skip">Skip →</button><button type="button" id="chaos-replay" hidden>Play again ↻</button></div><p id="chaos-compare" aria-live="polite"></p></section>
       <section id="coupons" data-activity="coupons" hidden class="extra-panel"><span class="extra-kicker">A LITTLE BOOK OF LOVE</span><h2>Love Coupons 🎟️</h2><p>Redeem a little gift whenever the mood strikes ♡</p>
   <details><summary>Create a coupon</summary><form id="coupon-form" class="corner-inline"><label>Title <input maxlength="100" required></label><label>Gift <textarea maxlength="300" required></textarea></label><label><input type="checkbox"> Reusable</label><button class="secondary">Give coupon</button></form></details><div id="coupon-grid" class="coupon-grid"></div></section>
-      <section data-activity="spiders" class="extra-panel" hidden><h2>Find the Hidden Spiders</h2><p>Eight little spiders. One big surprise.</p><progress id="spider-progress" max="8" value="0" aria-label="Spiders found"></progress><div id="spider-collection" class="spider-collection"></div><details><summary>Show hints</summary><ol id="spider-hints"></ol></details><div id="spider-reward" aria-live="polite"></div></section>
+      <section data-activity="spiders" class="extra-panel" hidden><h2>Find the Hidden Spiders</h2><p>Eight little spiders. One big surprise.</p><p id="spider-count" aria-live="polite"></p><progress id="spider-progress" max="8" value="0" aria-label="Spiders found"></progress><div id="spider-collection" class="spider-collection"></div><ol id="spider-hints"></ol><div id="spider-reward" aria-live="polite"></div></section>
     </div>
     <details class="corner-settings card">
       <summary><strong>Settings</strong><span id="corner-connection" role="status">Local only · Progress stays in this browser.</span></summary>
@@ -125,9 +125,9 @@
     <p id="status" class="status" role="status"></p>
   </main>
   <script src="our-travels-storage.js" defer></script>
-  <script src="corner-hunt.js" defer></script>
   <script src="corner-storage.js" defer></script>
-  <script src="our-little-corner.js?v=illustrated" defer></script>
+  <script src="corner-hunt.js?v=spider-hunt-8" defer></script>
+  <script src="our-little-corner.js?v=spider-hunt-8" defer></script>
   <script src="365-days.js" defer></script>
   <script src="surprise-games.js" defer></script>
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>

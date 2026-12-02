@@ -34,7 +34,7 @@ grant select, insert, update on public.corner_items to authenticated;
 
 create policy "Members read Corner items" on public.corner_items for select to authenticated using (
   exists (select 1 from public.corner_profiles where user_id = (select auth.uid()))
-  and (kind not in ('chaos','read','memory','letter') or owner = (select auth.uid()))
+  and (kind not in ('chaos','read','memory','letter','spider') or owner = (select auth.uid()))
 );
 
 create function public.corner_item_valid(item_kind text, item_id text, data jsonb) returns boolean
@@ -131,6 +131,7 @@ language sql stable set search_path = '' as $$
     and case
       when path = 'reward/anniversary.mp4' then
         (select count(distinct id) from public.corner_items where kind = 'spider'
+          and owner = (select auth.uid())
           and id in ('story','songs','dates','movies','calendar','travels','arcade','corner')) = 8
       when path ~ '^memories/day-[0-9]{3}\.(webp|jpg|jpeg|png|avif)$' then
         substring(path from '[0-9]{3}')::int between 1 and public.corner_day()
@@ -140,5 +141,10 @@ language sql stable set search_path = '' as $$
 $$;
 create policy "Members read authorized Corner media" on storage.objects for select to authenticated
   using (bucket_id = 'couple-media' and public.corner_media_allowed(name));
+
+create policy "Require personal hunt completion for Corner reward" on storage.objects
+  as restrictive for select to public
+  using (bucket_id <> 'couple-media' or name <> 'reward/anniversary.mp4'
+    or public.corner_media_allowed(name));
 
 commit;
