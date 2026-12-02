@@ -14,6 +14,7 @@
   let selected = availableToday();
   let drawing = false;
   let lastPoint = null;
+  let lastCoverageCheck = 0;
   const canvas = $('scratch-canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const isRevealed = day => CornerSync.active ? CornerSync.mine('memory').some(row => +row.id === day) : revealed.has(day);
@@ -34,7 +35,10 @@
       try {
         const signed = CornerSync.active;
         const body = signed ? await CornerSync.content('memory', day) : null;
-        const photo = signed ? (body?.photo ? await CornerSync.media(body.photo) : '') : await CornerFiles.get('day:' + day);
+        const photo = signed
+          ? await CornerSync.media(`day-${String(day).padStart(3, '0')}.webp`, 'anniversary-365') ||
+            (body?.photo ? await CornerSync.media(body.photo) : '')
+          : await CornerFiles.get('day:' + day);
         const caption = main ? (signed ? body?.text : await CornerFiles.get('memory-text:' + day)) : '';
         if (generation !== revision || !container.isConnected || !active()) return;
         if (main && isRevealed(day)) $('memory-caption').textContent = caption || '';
@@ -61,15 +65,25 @@
   let revealing = false;
   async function reveal() {
     if (!selected || selected > availableToday() || revealing || isRevealed(selected)) return;
+    const day = selected;
+    drawing = false;
     if (CornerSync.active) {
       revealing = true;
-      const success = await CornerSync.put('memory', selected, {});
+      const success = await CornerSync.put('memory', day, {});
       revealing = false;
-      if (!success) { $('scratch-hint').textContent = 'Could not save this reveal. Try again.'; paintCover(); return; }
-    } else { revealed.add(selected); save(); }
+      if (!success) {
+        if (selected === day && active()) {
+          $('scratch-hint').textContent = 'Could not save this reveal. Try again.';
+          paintCover();
+        }
+        return;
+      }
+    } else { revealed.add(day); save(); }
     render();
+    if (selected === day && active()) $('scratch-card').classList.add('just-revealed');
   }
   function paintCover() {
+    lastCoverageCheck = Date.now();
     canvas.width = 600; canvas.height = 450;
     ctx.globalCompositeOperation = 'source-over';
     const foil = ctx.createLinearGradient(0, 0, 600, 450);
@@ -90,6 +104,11 @@
   function scratch(event) {
     if (!drawing || selected > availableToday()) return;
     const next = point(event); ctx.beginPath(); ctx.moveTo(lastPoint.x, lastPoint.y); ctx.lineTo(next.x, next.y); ctx.stroke(); lastPoint = next;
+    const now = Date.now();
+    if (now - lastCoverageCheck >= 80) {
+      lastCoverageCheck = now;
+      checkScratch();
+    }
   }
   function checkScratch() {
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -98,7 +117,7 @@
     if (clear / samples >= .4) reveal();
   }
   canvas.addEventListener('pointerdown', event => {
-    if (selected > availableToday()) return;
+    if (!selected || selected > availableToday() || revealing || drawing) return;
     drawing = true; lastPoint = point(event); canvas.setPointerCapture(event.pointerId); scratch(event);
   });
   canvas.addEventListener('pointermove', scratch);
@@ -108,6 +127,8 @@
 
   function render() {
     if (!active()) return;
+    drawing = false;
+    $('scratch-card').classList.remove('just-revealed');
     revision++;
     observer?.disconnect();
     for (const url of blobUrls) URL.revokeObjectURL(url);

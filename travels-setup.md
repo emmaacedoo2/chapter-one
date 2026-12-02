@@ -94,6 +94,53 @@ These files are stored in IndexedDB on that browser and origin. The local date a
 
 The database uses New York calendar dates for shared memory access. The reward requires eight distinct recorded finds on the server and is restricted to the two accounts. The hunt is a game on public pages, so a signed-in member can simulate discoveries. Media links expire after five minutes and can be opened by anyone who receives them during that window. The app never uploads camera photos, and the external Photo Booth has its own privacy rules.
 
+### Bulk import 365 anniversary photos on Windows
+
+#### Where to resume
+
+Python and Pillow are installed on Windows. The local `prepare` command found exactly 365 JPEG/PNG files and 103 MOV files. It processed at least 100 photos, then stopped with this error:
+
+```text
+Could not prepare IMG_0200.JPEG: Expected a single JPEG or PNG image in IMG_0200.JPEG.
+```
+
+PowerShell was closed after the error. The gallery changes, importer, and SQL are saved in the Codespace with pending changes. All 59 site tests passed, and the importer passed checks with synthetic images and simulated Storage. The live Supabase project has yet to be tested. At this checkpoint, the SQL has not been run, no photos have been uploaded, and nothing has been committed or pushed.
+
+1. Reopen PowerShell from the `Chapter-One-365` folder. Check the actual format and frame count of `IMG_0200.JPEG` to find out why Pillow rejected it. Once the issue is resolved, run the prepare command below and check for `Prepared 365 photos`.
+2. In PowerShell opened from `Chapter-One-365`, verify the count and date range, then open the CSV to review each assignment.
+
+   ```powershell
+   $days = Import-Csv ".\365-import-ready\days.csv"
+   $days.Count
+   $days | Select-Object -First 1 -Property date, source, object
+   $days | Select-Object -Last 1 -Property date, source, object
+   Invoke-Item ".\365-import-ready\days.csv"
+   ```
+
+   Expect 365 rows, starting with `2026-12-08` and ending with `2027-12-07`. Keep the originals and the prepared folder outside Git.
+3. When ready to proceed beyond local preparation, follow steps 3 and 4 below to apply the SQL, verify the private bucket, upload and verify all 365 files, and remove the temporary key.
+4. When ready to publish the website changes, review the pending files before committing and pushing. Then follow step 5 below to verify member access, future locks, and revisiting a revealed photo on the deployed site.
+
+#### Full Windows instructions
+
+1. Keep `Chapter-One-365` and its `Fotos en iCloud` subfolder outside every Git checkout. Download [anniversary-import.py](anniversary-import.py) to your Windows Downloads folder. In PowerShell, check for Python 3.10+ with `py --version`. If needed, get [Python for Windows](https://www.python.org/downloads/windows/) and install the free Pillow package with `py -m pip install --user Pillow` if `py -m pip show Pillow` finds nothing.
+2. Adjust the folder path below and run both lines in PowerShell.
+
+   ```powershell
+   $photos = "$env:USERPROFILE\Downloads\Chapter-One-365"
+   py "$env:USERPROFILE\Downloads\anniversary-import.py" prepare "$photos"
+   ```
+
+   Open `365-import-ready\days.csv` to review the assignment. The script sorts by relative filename in natural numeric order, so `IMG_2` comes before `IMG_10`. Day 1 is December 8, 2026, and day 365 is December 7, 2027. It skips MOV files, checks that all 365 JPEG/PNG files decode, and creates WebPs up to 2,400 pixels on the long edge. It applies orientation, preserves transparency, and leaves GPS, EXIF, XMP, and original filenames out of the uploaded copies. If the order needs changing, rename copies in a separate local source folder and prepare again before uploading.
+3. In the existing Supabase project, run [anniversary-storage.sql](anniversary-storage.sql) in **SQL Editor** after the Corner schema is installed. Under **Storage**, verify `anniversary-365` is private. Check that your remaining free storage covers the size printed in step 2. [Supabase storage pricing](https://supabase.com/docs/guides/storage/pricing)
+4. In **Settings → API Keys**, create a temporary secret key. Replace the example URL with your project URL and run the command below in the same PowerShell window. Paste the key only at the hidden prompt. Re-run the same command after an interruption to verify and skip identical uploads. Delete the temporary key in Supabase after success. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+
+   ```powershell
+   py "$env:USERPROFILE\Downloads\anniversary-import.py" upload "$photos" --url "https://YOUR-PROJECT.supabase.co"
+   ```
+
+5. After the site changes are deployed, sign in as a Corner member. The gallery uses the imported photo for each available day and keeps existing captions and reveal history. Before December 8 at midnight New York time, the server denies all 365 photos. On December 8, check that Day 1 loads while Day 2 stays locked. On December 9, check that Day 1 still opens from the gallery after revealing it. The bucket must also deny signed URL requests from signed-out visitors and signed-in nonmembers.
+
 ### Batch import the eight private letters
 
 1. After applying the Corner schema, open **SQL Editor** in your Supabase project. Copy the block below into the editor. Replace the entire JSON object between the two `$letters$` delimiters with your private `letters.json` object. Use keys 1 through 8 in the order shown in Open When. In JSON, use `\n\n` for paragraph breaks and `\"` for quotation marks inside a string.

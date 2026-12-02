@@ -221,9 +221,9 @@ const CornerSync = {
     if (error) throw error;
     return data?.body || null;
   },
-  async media(path) {
+  async media(path, bucket = 'couple-media') {
     if (!this.active) return '';
-    const { data, error } = await this.client.storage.from('couple-media').createSignedUrl(path, 300);
+    const { data, error } = await this.client.storage.from(bucket).createSignedUrl(path, 300);
     return error ? '' : data?.signedUrl || '';
   }
 };

@@ -92,7 +92,7 @@ test('private import validates numbered assets and preserves exact text', async 
 });
 
 test('memory reveal accepts pointer scratching and the accessible button, and preserves missed days', async () => {
-  const { get, data, location, load } = browser();
+  const { get, data, location, load, run } = browser();
   location.hash = '#memories';
   get('memory-select').parentElement = new Element();
   const context = {
@@ -105,10 +105,11 @@ test('memory reveal accepts pointer scratching and the accessible button, and pr
   load('365-days.js');
   assert.equal(get('memory-select').children.length, 2);
   await canvas.fire('pointerdown', { clientX: 20, clientY: 20, pointerId: 1 });
+  run('Date.now = () => Date.parse("2026-12-09T12:00:00.100Z")');
   await canvas.fire('pointermove', { clientX: 150, clientY: 150, pointerId: 1 });
+  assert.deepEqual(JSON.parse(data.get('chapter-one-365-revealed')), [2]);
   await canvas.fire('pointerup');
   assert.equal(canvas.captured, 1);
-  assert.deepEqual(JSON.parse(data.get('chapter-one-365-revealed')), [2]);
   get('memory-select').value = '1';
   await get('memory-select').fire('change');
   await get('reveal-memory').fire('click');

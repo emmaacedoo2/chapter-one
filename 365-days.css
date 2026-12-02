@@ -6,3 +6,7 @@
 .memory-picker{display:block;margin:0 0 1rem;font-size:.78rem;color:#765a5d}.memory-picker select{max-width:100%;margin-left:.4rem;padding:.4rem;border:1px solid #c99ca1;border-radius:6px;background:#fffaf2;color:#632438;font:inherit}
 
 .photo-loaded{width:100%;height:100%}
+
+.scratch-card.just-revealed{animation:memory-reveal-glow .7s ease-out}
+@keyframes memory-reveal-glow{from{box-shadow:0 0 0 4px #cf9c64}to{box-shadow:0 0 0 0 #cf9c6400}}
+@media(prefers-reduced-motion:reduce){.scratch-card.just-revealed{animation:none}}
