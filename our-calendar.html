@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>calendar • Chapter One</title>
   <link rel="stylesheet" href="style.css?v=spider-hide-6">
-  <link rel="stylesheet" href="our-calendar.css">
+  <link rel="stylesheet" href="our-calendar.css?v=shared-calendar">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -59,12 +59,17 @@
     </header>
 
     <section class="calendar-status-row" aria-label="Calendar status">
-      <button type="button" id="sync-status-indicator" class="sync-status-pill" title="Calendar storage status">
-        <span class="status-dot demo"></span>
-        <span>Local only — events stay on this device</span>
-      </button>
-      <button type="button" class="btn-calendar-primary" id="btn-open-add-plan">+ add a little plan</button>
+      <div class="sync-status-pill" role="status">
+        <span class="status-dot" id="calendar-sync-dot" aria-hidden="true"></span>
+        <span id="calendar-sync-message">Checking sign-in…</span>
+      </div>
+      <div class="calendar-account-actions">
+        <a class="btn-calendar-secondary" id="calendar-sign-in" href="our-little-corner.html">Sign in at Our Little Corner</a>
+        <button type="button" class="btn-calendar-secondary" id="calendar-sign-out" hidden>Sign out</button>
+        <button type="button" class="btn-calendar-primary" id="btn-open-add-plan" disabled>+ add a little plan</button>
+      </div>
     </section>
+    <p id="calendar-action-result" class="calendar-feedback" role="status"></p>
 
     <section class="countdown-card" aria-label="Anniversary countdown">
       <div class="countdown-copy">
@@ -121,6 +126,14 @@
         </section>
       </aside>
     </div>
+    <details id="calendar-legacy" class="calendar-legacy" hidden>
+      <summary>Import legacy plans</summary>
+      <p>Copy plans saved in this browser or add a private JSON backup. Only Emma and Dom can see imported plans.</p>
+      <label for="calendar-import-file">Backup file (optional)</label>
+      <input id="calendar-import-file" type="file" accept=".json,application/json">
+      <button id="calendar-import-button" type="button" class="btn-calendar-secondary">Import plans</button>
+      <p id="calendar-import-result" role="status"></p>
+    </details>
   </main>
 
   <div id="monthiversary-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="monthiversary-title">
@@ -133,75 +146,77 @@
     </section>
   </div>
 
-  <div id="event-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
-    <div class="modal-content-card event-modal-card">
+  <dialog id="event-modal" class="event-dialog" aria-labelledby="event-modal-title">
+    <form id="calendar-event-form" class="modal-content-card">
       <h2 class="modal-title" id="event-modal-title">Add a Little Plan</h2>
-      <input type="hidden" id="event-id-hidden">
-      <div class="modal-form-group">
-        <label class="modal-label" for="event-title-input">Event title</label>
-        <input type="text" id="event-title-input" class="modal-input" placeholder="Dinner, movie night, road trip...">
-      </div>
-      <div class="modal-form-row">
+      <fieldset id="calendar-event-fields">
         <div class="modal-form-group">
-          <label class="modal-label" for="event-date-input">Date</label>
-          <input type="date" id="event-date-input" class="modal-input">
+          <label class="modal-label" for="event-title-input">Event title</label>
+          <input type="text" name="title" id="event-title-input" class="modal-input" maxlength="200" required>
+        </div>
+        <div class="modal-form-row">
+          <div class="modal-form-group">
+            <label class="modal-label" for="event-date-input">Date</label>
+            <input type="date" name="date" id="event-date-input" class="modal-input" min="0001-01-01" max="9999-12-31" required>
+          </div>
+          <div class="modal-form-group">
+            <label class="modal-label" for="event-owner-select">Who’s it for?</label>
+            <select name="owner" id="event-owner-select" class="modal-input">
+              <option value="together">Together</option>
+              <option value="emma">Emma</option>
+              <option value="dom">Dom</option>
+            </select>
+          </div>
         </div>
         <div class="modal-form-group">
           <label class="modal-label" for="event-category-select">Category</label>
-          <select id="event-category-select" class="modal-input">
+          <select name="category" id="event-category-select" class="modal-input">
+            <option value="date">Date / Little Plan</option>
             <option value="anniversary">Anniversary / Romantic</option>
             <option value="birthday">Birthday</option>
             <option value="trip">Trip / Travel</option>
             <option value="holiday">Holiday</option>
-            <option value="date">Date / Little Plan</option>
           </select>
         </div>
-      </div>
-      <label class="calendar-check-row">
-        <input type="checkbox" id="event-allday-check" checked>
-        <span>All day</span>
-      </label>
-      <div class="modal-form-group" id="event-time-group">
-        <label class="modal-label" for="event-time-input">Time</label>
-        <input type="time" id="event-time-input" class="modal-input">
-      </div>
-      <label class="calendar-check-row">
-        <input type="checkbox" id="event-recurring-check">
-        <span>Repeat every year</span>
-      </label>
-      <p class="recurring-help" id="recurring-help">Repeats on the same month and day each year.</p>
-      <div class="modal-form-group">
-        <label class="modal-label" for="event-notes-input">Notes</label>
-        <textarea id="event-notes-input" class="modal-textarea" placeholder="A little reminder or special detail..."></textarea>
-      </div>
-      <div class="modal-actions-row">
-        <button type="button" class="btn-calendar-secondary" id="btn-cancel-event">Cancel</button>
-        <button type="button" class="btn-calendar-primary" id="btn-save-event">Save Plan</button>
-      </div>
-    </div>
-  </div>
+        <label class="calendar-check-row">
+          <input name="allDay" type="checkbox" id="event-allday-check" checked>
+          <span>All day</span>
+        </label>
+        <div id="event-time-group" hidden>
+          <div class="modal-form-row">
+            <div class="modal-form-group">
+              <label class="modal-label" for="event-time-input">Start time (optional)</label>
+              <input name="start" type="time" id="event-time-input" class="modal-input">
+            </div>
+            <div class="modal-form-group">
+              <label class="modal-label" for="event-end-input">End time (optional)</label>
+              <input name="end" type="time" id="event-end-input" class="modal-input">
+            </div>
+          </div>
+        </div>
+        <label class="calendar-check-row">
+          <input name="recurring" type="checkbox">
+          <span>Repeat every year</span>
+        </label>
+        <div class="modal-form-group">
+          <label class="modal-label" for="event-location-input">Location (optional)</label>
+          <input name="location" type="text" id="event-location-input" class="modal-input" maxlength="300">
+        </div>
+        <div class="modal-form-group">
+          <label class="modal-label" for="event-notes-input">Notes (optional)</label>
+          <textarea name="notes" id="event-notes-input" class="modal-textarea" maxlength="4000"></textarea>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" class="btn-calendar-secondary" id="btn-cancel-event">Cancel</button>
+          <button type="submit" class="btn-calendar-primary">Save Plan</button>
+        </div>
+      </fieldset>
+      <p id="event-form-result" class="calendar-feedback" role="status"></p>
+    </form>
+  </dialog>
 
-  <div id="firebase-config-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="firebase-config-title">
-    <div class="modal-content-card firebase-modal-card">
-      <h2 class="modal-title" id="firebase-config-title">Firebase setup</h2>
-      <p class="modal-desc">
-        Paste only your Firebase web app configuration here. Do not paste service-account keys or private credentials.
-        Shared synchronization must use Firebase Authentication and restricted Firestore rules.
-      </p>
-      <div class="modal-form-group">
-        <label class="modal-label" for="firebase-config-textarea">Firebase web config JSON</label>
-        <textarea id="firebase-config-textarea" class="modal-textarea firebase-config-textarea" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
-      </div>
-      <div class="modal-actions-row">
-        <button type="button" class="btn-calendar-secondary" id="btn-cancel-firebase-config">Close</button>
-        <button type="button" class="btn-calendar-primary" id="btn-save-firebase-config">Save Configuration</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-  <script src="our-calendar.js"></script>
+  <script src="calendar-storage.js" defer></script>
+  <script src="our-calendar.js?v=shared-calendar" defer></script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>

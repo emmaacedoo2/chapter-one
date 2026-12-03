@@ -6,7 +6,6 @@
 const CalendarApp = {
   // Storage keys
   STORAGE_CUSTOM_EVENTS: 'chapter_one_calendar_custom_events',
-  STORAGE_FIREBASE_CONFIG: 'chapter_one_firebase_config',
   RELATIONSHIP_START_DATE: '2025-12-08',
   STORAGE_MONTHIVERSARY_DISMISSED: 'chapter_one_monthiversary_dismissed',
   monthiversaryMessages: [
@@ -38,11 +37,11 @@ const CalendarApp = {
   // Custom events array
   customEvents: [],
 
-  // Firebase state
-  firebaseApp: null,
-  firestoreDb: null,
-  isFirebaseActive: false,
-  unsubscribeSnapshot: null,
+  owners: {
+    emma: { name: 'Emma', color: '#9c4a66', bg: '#f8e4eb', border: '#e78da9' },
+    dom: { name: 'Dom', color: '#466c99', bg: '#e6eef7', border: '#6b9acb' },
+    together: { name: 'Together', color: '#8b1e2d', bg: '#f1dce1', border: '#d9adb7' }
+  },
 
   // Category definitions with aesthetic muted pastel palette
   categories: {
@@ -58,21 +57,21 @@ const CalendarApp = {
   // --------------------------------------------------------------------------
   init() {
     this.selectedDateStr = this.formatDate(new Date());
-    this.loadCustomEvents();
-    this.initFirebase();
+    this.customEvents = this.getSeedCustomEvents();
     this.initCountdown();
     this.renderYearSelector();
     this.renderMonth();
     this.bindEvents();
     this.renderUpcoming();
     this.maybeShowTodayMilestone();
+    CalendarStorage.init(this);
   },
 
   // --------------------------------------------------------------------------
   // Date Utilities & Recurring Calculations
   // --------------------------------------------------------------------------
   formatDate(d) {
-    const y = d.getFullYear();
+    const y = String(d.getFullYear()).padStart(4, '0');
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
@@ -90,7 +89,10 @@ const CalendarApp = {
 
   parseDate(str) {
     const [y, m, d] = str.split('-').map(Number);
-    return new Date(y, m - 1, d);
+    const date = new Date(0);
+    date.setHours(0, 0, 0, 0);
+    date.setFullYear(y, m - 1, d);
+    return date;
   },
 
   getOrdinal(n) {
@@ -238,6 +240,7 @@ const CalendarApp = {
         date: `${year}-09-09`,
         time: '',
         isAllDay: true,
+        owner: 'emma',
         category: 'birthday',
         notes: 'celebrating Emma! 🎉'
       },
@@ -258,6 +261,7 @@ const CalendarApp = {
         date: `${year}-12-07`,
         time: '',
         isAllDay: true,
+        owner: 'dom',
         category: 'birthday',
         notes: `celebrating Dom! (${domAge > 0 ? this.getOrdinal(domAge) + ' birthday' : 'birthday'})`
       },
@@ -301,8 +305,8 @@ const CalendarApp = {
       if (!event.isRecurring) {
         return event.date.startsWith(`${year}-`) ? [event] : [];
       }
-      const monthDay = event.date.includes('-') ? event.date.slice(5) : event.date;
-      return [{ ...event, date: `${year}-${monthDay}` }];
+      const date = `${year}-${event.date.slice(5)}`;
+      return this.formatDate(this.parseDate(date)) === date ? [{ ...event, date }] : [];
     });
   },
 
@@ -311,7 +315,8 @@ const CalendarApp = {
     return [
       {
         id: 'seed-back-usa-2027',
-        title: "back to the USA ✈️",
+        title: "Emma returns to the US ✈️",
+        owner: "emma",
         date: '2027-01-06',
         time: '',
         isAllDay: true,
@@ -324,30 +329,15 @@ const CalendarApp = {
   // --------------------------------------------------------------------------
   // Storage & Events Management
   // --------------------------------------------------------------------------
-  loadCustomEvents() {
-    try {
-      const stored = localStorage.getItem(this.STORAGE_CUSTOM_EVENTS);
-      if (stored) {
-        this.customEvents = JSON.parse(stored);
-      } else {
-        this.customEvents = this.getSeedCustomEvents();
-        this.saveCustomEvents();
-      }
-    } catch (e) {
-      console.error(e);
-      this.customEvents = this.getSeedCustomEvents();
-    }
+  replaceSharedEvents(events) {
+    this.customEvents = [...this.getSeedCustomEvents(), ...events];
+    this.renderMonth();
+    this.renderUpcoming();
   },
 
-  saveCustomEvents() {
-    try {
-      localStorage.setItem(this.STORAGE_CUSTOM_EVENTS, JSON.stringify(this.customEvents));
-    } catch (e) {
-      console.error(e);
-    }
-    this.renderMonth();
-    this.renderSelectedDay();
-    this.renderUpcoming();
+  eventStyle(event) {
+    const category = this.categories[event.category] || this.categories.date;
+    return { ...category, ...this.owners[event.owner] };
   },
 
   getAllEventsForMonth(year, month) {
@@ -464,7 +454,7 @@ const CalendarApp = {
       // Event dots / pills
       let eventsHtml = '<div class="day-events-wrapper">';
       events.forEach(ev => {
-        const cat = this.categories[ev.category] || this.categories.date;
+        const cat = this.eventStyle(ev);
         const safeTitle = this.escapeHtml(ev.title);
         eventsHtml += `
           <div class="day-event-pill" style="background:${cat.bg}; border-color:${cat.border}; color:${cat.color};" title="${safeTitle}">
@@ -553,18 +543,18 @@ const CalendarApp = {
       eventsHtml = `
         <div class="empty-day-state">
           <span class="empty-spider-art">🕸️</span>
-          <p class="empty-day-quote">nothing planned... yet.</p>
-          <button type="button" class="btn-calendar-primary" onclick="CalendarApp.openAddModal('${this.selectedDateStr}')">
+          <p class="empty-day-quote">${CalendarStorage.ready ? 'nothing planned... yet.' : 'Shared plans appear after sign-in and sync.'}</p>
+          <button type="button" class="btn-calendar-primary" onclick="CalendarApp.openAddModal('${this.selectedDateStr}')" ${CalendarStorage.ready ? '' : 'disabled'}>
             + add a little plan
           </button>
         </div>
       `;
     } else {
       eventsHtml = events.map(ev => {
-        const cat = this.categories[ev.category] || this.categories.date;
+        const cat = this.eventStyle(ev);
         const safeTitle = this.escapeHtml(ev.title);
         const safeNotes = this.escapeHtml(ev.notes);
-        const safeTime = this.escapeHtml(ev.time);
+        const safeTime = this.escapeHtml([ev.time, ev.endTime].filter(Boolean).join(' – '));
         return `
           <article class="event-detail-card" style="border-left: 3px solid ${cat.color};">
             <div class="event-detail-header">
@@ -575,7 +565,7 @@ const CalendarApp = {
                 <button type="button" class="btn-milestone-reopen" onclick="event.stopPropagation(); CalendarApp.openMilestoneSurprise(CalendarApp.getRelationshipMilestone('${ev.date}'))">
                   celebrate ♡
                 </button>
-              ` : ev.isRecurring && String(ev.id).startsWith('rec-') ? '<span class="recurring-tag">Recurring Yearly</span>' : `
+              ` : ev.version == null ? (ev.isRecurring ? '<span class="recurring-tag">Recurring Yearly</span>' : '') : `
                 <div class="event-action-btns">
                   <button type="button" class="btn-icon-action" onclick="CalendarApp.openEditModal('${ev.id}')" title="Edit">✎</button>
                   <button type="button" class="btn-icon-action" onclick="CalendarApp.deleteEvent('${ev.id}')" title="Delete">✕</button>
@@ -583,7 +573,8 @@ const CalendarApp = {
               `}
             </div>
             <h4 class="event-detail-title">${safeTitle}</h4>
-            ${ev.time ? `<p class="event-detail-time">⏰ ${safeTime}</p>` : ''}
+            ${ev.isAllDay ? '<p class="event-detail-time">All day</p>' : safeTime ? `<p class="event-detail-time">⏰ ${safeTime}</p>` : ''}
+            ${ev.location ? `<p class="event-detail-notes">${this.escapeHtml(ev.location)}</p>` : ''}
             ${ev.notes ? `<p class="event-detail-notes">"${safeNotes}"</p>` : ''}
           </article>
         `;
@@ -597,7 +588,7 @@ const CalendarApp = {
           <h3 class="selected-date-heading">${dateFormatted}</h3>
         </div>
         ${events.length > 0 ? `
-          <button type="button" class="btn-calendar-add-compact" onclick="CalendarApp.openAddModal('${this.selectedDateStr}')">
+          <button type="button" class="btn-calendar-add-compact" onclick="CalendarApp.openAddModal('${this.selectedDateStr}')" ${CalendarStorage.ready ? '' : 'disabled'}>
             + Add
           </button>
         ` : ''}
@@ -649,7 +640,7 @@ const CalendarApp = {
       const evDate = this.parseDate(ev.date);
       const options = { month: 'short', day: 'numeric' };
       const formatted = evDate.toLocaleDateString('en-US', options);
-      const cat = this.categories[ev.category] || this.categories.date;
+      const cat = this.eventStyle(ev);
       const safeTitle = this.escapeHtml(ev.title);
       const safeMeta = this.escapeHtml(ev.notes ? ev.notes : cat.name);
 
@@ -726,256 +717,145 @@ const CalendarApp = {
   // Event Add / Edit / Delete Modals
   // --------------------------------------------------------------------------
   openAddModal(dateStr = '') {
-    const modal = document.getElementById('event-modal');
-    if (!modal) return;
-
-    document.getElementById('event-modal-title').textContent = '+ Add a Little Plan';
-    document.getElementById('event-id-hidden').value = '';
-    document.getElementById('event-date-input').value = dateStr || this.selectedDateStr || this.formatDate(new Date());
-    document.getElementById('event-title-input').value = '';
-    document.getElementById('event-time-input').value = '';
-    document.getElementById('event-notes-input').value = '';
-    document.getElementById('event-category-select').value = 'date';
-    document.getElementById('event-allday-check').checked = true;
-    document.getElementById('event-time-group').style.display = 'none';
-    document.getElementById('event-recurring-check').checked = false;
-    document.getElementById('recurring-help').textContent = 'Repeats on the same month and day each year.';
-
-    modal.classList.remove('hidden');
-  },
-
-  openEditModal(id) {
-    const ev = this.customEvents.find(e => e.id === id);
-    if (!ev) return;
-
-    const modal = document.getElementById('event-modal');
-    if (!modal) return;
-
-    document.getElementById('event-modal-title').textContent = 'Edit Plan';
-    document.getElementById('event-id-hidden').value = ev.id;
-    document.getElementById('event-date-input').value = ev.date;
-    document.getElementById('event-title-input').value = ev.title;
-    document.getElementById('event-category-select').value = ev.category || 'date';
-    document.getElementById('event-time-input').value = ev.time || '';
-    document.getElementById('event-notes-input').value = ev.notes || '';
-    document.getElementById('event-recurring-check').checked = ev.isRecurring === true;
-    document.getElementById('recurring-help').textContent = ev.isRecurring
-      ? 'This plan repeats every year on the same month and day.'
-      : 'Repeats on the same month and day each year.';
-
-    const isAllDay = !ev.time;
-    document.getElementById('event-allday-check').checked = isAllDay;
-    document.getElementById('event-time-group').style.display = isAllDay ? 'none' : 'block';
-
-    modal.classList.remove('hidden');
-  },
-
-  saveModalEvent() {
-    const id = document.getElementById('event-id-hidden').value;
-    const title = document.getElementById('event-title-input').value.trim();
-    const date = document.getElementById('event-date-input').value;
-    const category = document.getElementById('event-category-select').value;
-    const isAllDay = document.getElementById('event-allday-check').checked;
-    const time = isAllDay ? '' : document.getElementById('event-time-input').value;
-    const notes = document.getElementById('event-notes-input').value.trim();
-    const isRecurring = document.getElementById('event-recurring-check').checked;
-
-    if (!title || !date) {
-      alert('Please give our plan a title and a date!');
-      return;
-    }
-
-    const eventData = {
-      id: id || 'event_' + Date.now(),
-      title,
-      date,
-      category,
-      time,
-      isAllDay,
-      isRecurring,
-      notes,
-      updatedAt: new Date().toISOString()
-    };
-
-    if (id) {
-      // Edit existing
-      const idx = this.customEvents.findIndex(e => e.id === id);
-      if (idx !== -1) {
-        this.customEvents[idx] = eventData;
-      }
-    } else {
-      // Add new
-      this.customEvents.push(eventData);
-    }
-
-    // Save locally
-    this.saveCustomEvents();
-
-    // Sync to Firebase if active
-    if (this.isFirebaseActive && this.firestoreDb) {
-      this.syncEventToFirebase(eventData);
-    }
-
-    document.getElementById('event-modal').classList.add('hidden');
-  },
-
-  deleteEvent(id) {
-    if (!confirm('Are you sure you want to remove this plan?')) return;
-
-    this.customEvents = this.customEvents.filter(e => e.id !== id);
-    this.saveCustomEvents();
-
-    // Delete in Firebase if active
-    if (this.isFirebaseActive && this.firestoreDb) {
-      this.deleteEventInFirebase(id);
-    }
-  },
-
-  // --------------------------------------------------------------------------
-  // Firebase Real-time Firestore Synchronization
-  // --------------------------------------------------------------------------
-  initFirebase() {
-    const configStr = localStorage.getItem(this.STORAGE_FIREBASE_CONFIG);
-    const statusPill = document.getElementById('sync-status-indicator');
-
-    if (!configStr) {
-      // Running in local-only mode until a Firebase project is configured and tested.
-      if (statusPill) {
-        statusPill.innerHTML = `
-          <span class="status-dot demo"></span>
-          <span>Local only — events stay on this device</span>
-        `;
-        statusPill.removeAttribute('onclick');
-        statusPill.setAttribute('title', 'Firebase synchronization is not configured.');
-      }
-      return;
-    }
-
-    try {
-      const config = JSON.parse(configStr);
-
-      // Check if Firebase compat script is loaded
-      if (typeof firebase !== 'undefined' && config.apiKey && config.projectId) {
-        if (!firebase.apps.length) {
-          this.firebaseApp = firebase.initializeApp(config);
-        } else {
-          this.firebaseApp = firebase.app();
-        }
-
-        this.firestoreDb = firebase.firestore();
-        this.isFirebaseActive = true;
-
-        if (statusPill) {
-          statusPill.innerHTML = `
-            <span class="status-dot live"></span>
-            <span>Firebase configured — connection pending</span>
-          `;
-          statusPill.onclick = () => this.openFirebaseConfigModal();
-        }
-
-        // Set up real-time listener
-        this.setupRealtimeListener();
-      } else {
-        if (statusPill) {
-          statusPill.innerHTML = `
-            <span class="status-dot warning"></span>
-            <span>Firebase SDK pending or invalid config</span>
-          `;
-          statusPill.onclick = () => this.openFirebaseConfigModal();
-        }
-      }
-    } catch (e) {
-      console.error('Failed to init Firebase', e);
-      if (statusPill) {
-        statusPill.innerHTML = `
-          <span class="status-dot warning"></span>
-          <span>Firebase error (click to configure)</span>
-        `;
-        statusPill.onclick = () => this.openFirebaseConfigModal();
-      }
-    }
-  },
-
-  setupRealtimeListener() {
-    if (!this.firestoreDb) return;
-
-    const collectionRef = this.firestoreDb.collection('chapter_one_calendar');
-
-    this.unsubscribeSnapshot = collectionRef.onSnapshot(snapshot => {
-      const remoteEvents = [];
-      snapshot.forEach(doc => {
-        remoteEvents.push({ id: doc.id, ...doc.data() });
-      });
-
-      const statusPill = document.getElementById('sync-status-indicator');
-      if (statusPill) {
-        statusPill.innerHTML = '<span class="status-dot live"></span><span>Firebase listener connected</span>';
-      }
-
-      if (remoteEvents.length > 0) {
-        // Merge with existing seed events
-        this.customEvents = remoteEvents;
-        this.saveCustomEvents();
-      }
-    }, err => {
-      console.error('Firestore listener error:', err);
-      const statusPill = document.getElementById('sync-status-indicator');
-      if (statusPill) {
-        statusPill.innerHTML = '<span class="status-dot warning"></span><span>Firebase connection failed</span>';
-      }
+    this.openEventModal({
+      id: crypto.randomUUID(), date: dateStr || this.selectedDateStr, isAllDay: true
     });
   },
 
-  syncEventToFirebase(eventData) {
-    if (!this.firestoreDb) return;
-    this.firestoreDb.collection('chapter_one_calendar').doc(eventData.id).set(eventData)
-      .catch(err => console.error('Error writing to Firestore:', err));
+  openEditModal(id) {
+    const event = this.customEvents.find(event => event.id === id && event.version != null);
+    if (event) this.openEventModal(event);
   },
 
-  deleteEventInFirebase(id) {
-    if (!this.firestoreDb) return;
-    this.firestoreDb.collection('chapter_one_calendar').doc(id).delete()
-      .catch(err => console.error('Error deleting from Firestore:', err));
-  },
-
-  openFirebaseConfigModal() {
-    const modal = document.getElementById('firebase-config-modal');
-    if (!modal) return;
-
-    const stored = localStorage.getItem(this.STORAGE_FIREBASE_CONFIG) || '';
-    document.getElementById('firebase-config-textarea').value = stored;
-    modal.classList.remove('hidden');
-  },
-
-  saveFirebaseConfig() {
-    const textarea = document.getElementById('firebase-config-textarea');
-    const val = textarea.value.trim();
-
-    if (!val) {
-      localStorage.removeItem(this.STORAGE_FIREBASE_CONFIG);
-      alert('Firebase disconnected. Operating in local demo mode.');
-      window.location.reload();
+  openEventModal(event) {
+    if (!CalendarStorage.ready || CalendarStorage.busy) {
+      document.getElementById('calendar-action-result').textContent =
+        'Sign in and wait for the shared calendar to load.';
       return;
     }
 
-    try {
-      // Validate JSON or JS object syntax
-      let parsed = null;
-      if (val.startsWith('{')) {
-        parsed = JSON.parse(val);
-      } else {
-        // Parse JS object style if user copied directly from Firebase console
-        const jsonCompatible = val
-          .replace(/([a-zA-Z0-9_]+):/g, '"$1":')
-          .replace(/'/g, '"');
-        parsed = JSON.parse(jsonCompatible);
-      }
+    this.editing = event;
+    const form = document.getElementById('calendar-event-form');
+    form.elements.title.value = event.title || '';
+    form.elements.date.value = event.date;
+    form.elements.owner.value = event.owner || 'together';
+    form.elements.category.value = event.category || 'date';
+    form.elements.start.value = event.time || '';
+    form.elements.end.value = event.endTime || '';
+    form.elements.location.value = event.location || '';
+    form.elements.notes.value = event.notes || '';
+    form.elements.allDay.checked = event.isAllDay;
+    form.elements.recurring.checked = event.isRecurring === true;
+    document.getElementById('event-time-group').hidden = event.isAllDay;
+    document.getElementById('event-form-result').textContent = '';
+    document.getElementById('event-modal-title').textContent = event.version == null ? 'Add a Little Plan' : 'Edit Plan';
+    document.getElementById('event-modal').showModal();
+    form.elements.title.focus();
+  },
 
-      localStorage.setItem(this.STORAGE_FIREBASE_CONFIG, JSON.stringify(parsed, null, 2));
-      alert('Firebase credentials saved! Reloading to start live sync...');
-      window.location.reload();
-    } catch (e) {
-      alert('Please check your Firebase config format. It should be a valid JSON object.');
+  closeEventModal() {
+    document.getElementById('event-modal').close();
+    document.getElementById('calendar-event-form').reset();
+    document.getElementById('calendar-event-fields').disabled = false;
+    this.editing = null;
+  },
+
+  async saveModalEvent(form) {
+    const original = this.editing;
+    if (!original) return;
+    const fields = form.elements;
+    const event = {
+      ...original, title: fields.title.value.trim(), date: fields.date.value,
+      owner: fields.owner.value, category: fields.category.value,
+      isAllDay: fields.allDay.checked, isRecurring: fields.recurring.checked,
+      time: fields.start.value, endTime: fields.end.value,
+      location: fields.location.value.trim(), notes: fields.notes.value.trim()
+    };
+    const result = document.getElementById('event-form-result');
+    if (!event.title || (!event.isAllDay && event.endTime && (!event.time || event.endTime <= event.time))) {
+      result.textContent = !event.title ? 'Enter a title.' : 'Enter a start time before the end time.';
+      return;
+    }
+    const fieldset = document.getElementById('calendar-event-fields');
+    fieldset.disabled = true;
+    result.textContent = 'Saving…';
+    const response = await CalendarStorage.change(original.version == null ? 'create' : 'edit', event);
+    if (response.abandoned || this.editing !== original) return;
+    fieldset.disabled = false;
+    if (response.error) {
+      result.textContent = response.error;
+      return;
+    }
+    this.closeEventModal();
+    this.jumpToDate(event.date);
+    document.getElementById('calendar-action-result').textContent = 'Saved to the shared calendar.';
+  },
+
+  async deleteEvent(id) {
+    const event = this.customEvents.find(event => event.id === id && event.version != null);
+    if (!event || CalendarStorage.busy || !confirm('Delete this plan from the shared calendar?')) return;
+    const response = await CalendarStorage.change('delete', event);
+    if (!response.abandoned) {
+      document.getElementById('calendar-action-result').textContent =
+        response.error || 'Deleted from the shared calendar.';
+    }
+  },
+
+  legacyRows(events) {
+    if (!Array.isArray(events)) throw new Error('Invalid backup');
+    const rows = [];
+    for (const event of events) {
+      if (!event || typeof event.title !== 'string' || !event.title.trim() ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(event.date) ||
+          this.formatDate(this.parseDate(event.date)) !== event.date) throw new Error('Invalid legacy event');
+      if (event.id === 'seed-back-usa-2027' && event.date === '2027-01-06' &&
+          event.title === 'back to the USA ✈️' && event.notes === 'flying back home together.' &&
+          event.category === 'trip' && event.isAllDay === true && !event.time && !event.endTime &&
+          !event.isRecurring && !event.location) continue;
+      const row = CalendarStorage.toRow({ ...event, title: event.title.trim(),
+        isAllDay: event.isAllDay ?? !event.time, owner: event.owner || 'together' });
+      rows.push(row);
+    }
+    return rows;
+  },
+
+  async importLegacy() {
+    const generation = CalendarStorage.generation;
+    const result = document.getElementById('calendar-import-result');
+    const button = document.getElementById('calendar-import-button');
+    const input = document.getElementById('calendar-import-file');
+    button.disabled = true;
+    try {
+      const local = JSON.parse(localStorage.getItem(this.STORAGE_CUSTOM_EVENTS) || '[]');
+      const file = input.files[0];
+      const backup = file ? JSON.parse(await file.text()) : [];
+      if (generation !== CalendarStorage.generation) return;
+      const rows = [...this.legacyRows(local), ...this.legacyRows(backup)];
+      const unique = [...new Map(rows.map(row => [JSON.stringify(row), row])).values()];
+      if (!unique.length) {
+        result.textContent = 'No legacy plans found to import.';
+        return;
+      }
+      if (unique.length > 500) {
+        result.textContent = 'This import exceeds 500 plans. Use smaller backups and keep the originals.';
+        return;
+      }
+      if (!confirm(`Copy up to ${unique.length} legacy plans to the shared calendar for Emma and Dom?`)) return;
+      result.textContent = 'Importing…';
+      const response = await CalendarStorage.write(async () => {
+        const { data, error } = await CalendarStorage.client.rpc('calendar_import_events', { events: unique });
+        if (error) throw error;
+        return data;
+      });
+      if (!response.abandoned) {
+        result.textContent = response.error || `${response.value} legacy plans added. Previously imported copies were skipped.`;
+      }
+    } catch {
+      if (generation === CalendarStorage.generation) {
+        result.textContent = 'Could not read the legacy plans. Check the backup format and keep the original.';
+      }
+    } finally {
+      button.disabled = false;
     }
   },
 
@@ -983,9 +863,11 @@ const CalendarApp = {
   // Navigation & Events Binding
   // --------------------------------------------------------------------------
   bindEvents() {
-    document.getElementById('sync-status-indicator')?.addEventListener('click', () => {
-      this.openFirebaseConfigModal();
+    document.getElementById('calendar-sign-out').addEventListener('click', async () => {
+      const { error } = await CornerSync.client.auth.signOut({ scope: 'local' });
+      if (error) document.getElementById('calendar-action-result').textContent = 'Could not sign out. Try again.';
     });
+    document.getElementById('calendar-import-button').addEventListener('click', () => void this.importLegacy());
 
     // Prev / Next month
     document.getElementById('btn-prev-month')?.addEventListener('click', () => {
@@ -1026,25 +908,19 @@ const CalendarApp = {
       this.openAddModal();
     });
 
-    // Modal save/cancel
-    document.getElementById('btn-save-event')?.addEventListener('click', () => {
-      this.saveModalEvent();
+    const form = document.getElementById('calendar-event-form');
+    const modal = document.getElementById('event-modal');
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      void this.saveModalEvent(form);
     });
-    document.getElementById('btn-cancel-event')?.addEventListener('click', () => {
-      document.getElementById('event-modal').classList.add('hidden');
+    document.getElementById('btn-cancel-event').addEventListener('click', () => this.closeEventModal());
+    modal.addEventListener('cancel', event => {
+      event.preventDefault();
+      if (!CalendarStorage.busy) this.closeEventModal();
     });
-
-    // All day toggle
-    document.getElementById('event-allday-check')?.addEventListener('change', (e) => {
-      document.getElementById('event-time-group').style.display = e.target.checked ? 'none' : 'block';
-    });
-
-    // Firebase modal buttons
-    document.getElementById('btn-save-firebase-config')?.addEventListener('click', () => {
-      this.saveFirebaseConfig();
-    });
-    document.getElementById('btn-cancel-firebase-config')?.addEventListener('click', () => {
-      document.getElementById('firebase-config-modal').classList.add('hidden');
+    document.getElementById('event-allday-check').addEventListener('change', event => {
+      document.getElementById('event-time-group').hidden = event.target.checked;
     });
 
     document.getElementById('btn-close-monthiversary')?.addEventListener('click', () => {
