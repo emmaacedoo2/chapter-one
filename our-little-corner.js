@@ -165,6 +165,7 @@
     }
     media.src = url;
     container.append(media);
+    return media;
   }
   function clearMedia(container) {
     container.querySelectorAll('video,img').forEach(media => {
@@ -222,6 +223,33 @@
   const revealedHints = new Set();
   let huntIdentity;
   let huntState;
+  function showHuntVideo(player, state) {
+    if (!CornerSync.active) {
+      player.append(node('p', 'Sign in to watch the anniversary video with your saved hunt progress.'));
+      return;
+    }
+    const loadVideo = async () => {
+      const generation = CornerSync.generation;
+      player.replaceChildren(node('p', 'Loading your anniversary video…'));
+      const url = await CornerSync.media('reward/anniversary.mp4').catch(() => '');
+      if (huntState !== state || CornerSync.generation !== generation) return;
+      if (!url) {
+        showRetry();
+        return;
+      }
+      player.replaceChildren();
+      const video = mountMedia(player, url, 'video');
+      video.setAttribute('aria-label', 'Anniversary video');
+      video.addEventListener('error', showRetry, { once: true });
+    };
+    const showRetry = () => {
+      if (huntState !== state) return;
+      clearMedia(player);
+      player.append(node('p', 'The anniversary video could not load.'), button('Try again', loadVideo));
+    };
+    void loadVideo();
+  }
+
   function drawHunt() {
     if (huntIdentity !== CornerSync.account) {
       huntIdentity = CornerSync.account;
@@ -264,15 +292,15 @@
       $('spider-hints').append(item);
     }
     const reward = $('spider-reward');
-    reward.replaceChildren();
+    clearMedia(reward);
     if (found.size < 8) {
       reward.append(node('p', 'Find all 8 spiders to unlock your surprise.', 'hunt-locked'));
       return;
     }
     reward.append(node('h3', 'You found them all, Rati!', 'hunt-celebration'));
     const player = node('div', '', 'hunt-player');
-    player.append(node('p', 'Anniversary video coming soon.'));
     reward.append(player);
+    showHuntVideo(player, state);
   }
   window.addEventListener('corner-spiders', drawHunt);
   window.addEventListener('corner-update', () => {

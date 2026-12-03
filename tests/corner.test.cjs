@@ -280,3 +280,36 @@ test('authenticated progress ignores other accounts and preserves unattributed b
   assert.match(get('spider-reward').children[1].className, /hunt-player/);
   assert.equal(JSON.parse(data.get('chapter-one.corner.spiders')).length, 8);
 });
+
+test('the reward uses native playback only when private signing succeeds', async () => {
+  const { get, run, load, window } = browser();
+  run(`
+    CornerSync.account = 'test-member';
+    CornerSync.identity = { id: CornerSync.account };
+    CornerSync.sessionReady = true;
+    CornerSync.rows = CornerHunt.ids().slice(0, 7)
+      .map(id => ({ kind: 'spider', owner: CornerSync.account, id }));
+    globalThis.requested = [];
+    CornerSync.media = async path => {
+      requested.push(path);
+      return requested.length === 1 ? '' : 'https://example.test/signed-video';
+    };
+  `);
+  load('our-little-corner.js');
+  await window.fire('corner-update');
+  assert.equal(run('requested.length'), 0);
+  run(`CornerSync.rows.push({
+    kind: 'spider', owner: CornerSync.account, id: CornerHunt.ids()[7]
+  });`);
+  await window.fire('corner-update');
+  const [heading, player] = get('spider-reward').children;
+  assert.equal(heading.textContent, 'You found them all, Rati!');
+  assert.equal(run('requested[0]'), 'reward/anniversary.mp4');
+  assert.equal(player.children[0].textContent, 'The anniversary video could not load.');
+  await player.children[1].fire('click');
+  const [video] = player.children;
+  assert.equal(video.src, 'https://example.test/signed-video');
+  assert.equal(video.controls, true);
+  assert.equal(video.playsInline, true);
+  assert.ok(!video.autoplay);
+});

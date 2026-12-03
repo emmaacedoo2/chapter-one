@@ -216,3 +216,14 @@
 #spider-reward:empty { display: none; }
 #spider-reward:has(.hunt-celebration) { background: #5c283d; color: #fff2df; }
 #spider-reward .hunt-celebration { color: #ffefd4; }
+.hunt-player { max-inline-size: 48rem; margin: 1rem auto .25rem; }
+.hunt-player video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 75vh;
+  object-fit: contain;
+  border-radius: .75rem;
+  background: #1e1018;
+  box-shadow: 0 .3rem 1.25rem #2b1225a0;
+}
