@@ -88,6 +88,8 @@ const StorySlideshow = {
       button.textContent = String(index + 1).padStart(2, '0');
       button.setAttribute('aria-label', `Chapter ${index + 1}: ${title}`);
       button.title = title;
+      slide.id = `story-chapter-${index + 1}`;
+      button.setAttribute('aria-controls', slide.id);
       button.addEventListener('click', () => this.goToSlide(index));
       list.appendChild(button);
       if (!slide.classList.contains('final-slide')) {
@@ -110,7 +112,7 @@ const StorySlideshow = {
     this.currentIndex = index;
     this.timeline?.forEach((button, i) => {
       button.classList.toggle('active', i === index);
-      button.classList.toggle('visited', i < index);
+      button.classList.toggle('earlier', i < index);
       if (i === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
     });
@@ -139,7 +141,7 @@ const StorySlideshow = {
     document.querySelector('.restart-story')?.addEventListener('click', () => {
       this.goToSlide(0);
       document.getElementById('story-slideshow').scrollIntoView({ block: 'start' });
-      this.nextBtn?.focus({ preventScroll: true });
+      this.timeline[0]?.focus({ preventScroll: true });
     });
 
     const viewport = document.querySelector('.slideshow-viewport');
@@ -149,7 +151,13 @@ const StorySlideshow = {
       event.preventDefault();
       this.goToSlide(this.currentIndex + (event.key === 'ArrowRight' ? 1 : -1));
     });
-    bindHorizontalSwipe(viewport, direction => this.goToSlide(this.currentIndex + direction),
+    bindHorizontalSwipe(viewport, direction => {
+      const previous = this.currentIndex;
+      this.goToSlide(previous + direction);
+      if (this.currentIndex !== previous && viewport.getBoundingClientRect().top < 85) {
+        viewport.scrollIntoView({ block: 'start' });
+      }
+    },
       '.travel-carousel, a, .restart-story');
   },
 
