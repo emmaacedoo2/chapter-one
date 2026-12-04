@@ -34,17 +34,30 @@ function initScrollObserver() {
 // --------------------------------------------------------------------------
 // 2. Story Slideshow Controller (Chapter One)
 // --------------------------------------------------------------------------
+function bindHorizontalSwipe(element, navigate, ignore = '') {
+  let start;
+  element.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 && (!ignore || !event.target.closest(ignore))
+      ? event.touches[0] : null;
+  }, { passive: true });
+  element.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+  element.addEventListener('touchend', event => {
+    if (!start) return;
+    const end = event.changedTouches[0];
+    const x = end.clientX - start.clientX;
+    const y = end.clientY - start.clientY;
+    start = null;
+    if (Math.abs(x) > 48 && Math.abs(x) > Math.abs(y) * 1.5) navigate(x < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
 const StorySlideshow = {
   slides: [],
-  dots: [],
   currentIndex: 0,
   prevBtn: null,
   nextBtn: null,
   currentNumEl: null,
   totalNumEl: null,
-  dotsContainer: null,
-  touchStartX: 0,
-  touchEndX: 0,
 
   init() {
     this.slides = Array.from(document.querySelectorAll('.story-slide'));
@@ -54,33 +67,14 @@ const StorySlideshow = {
     this.nextBtn = document.getElementById('btn-next-slide');
     this.currentNumEl = document.getElementById('current-slide-num');
     this.totalNumEl = document.getElementById('total-slides-num');
-    this.dotsContainer = document.getElementById('slide-dots-list');
 
     if (this.totalNumEl) {
       this.totalNumEl.textContent = this.slides.length;
     }
 
-    this.buildDots();
     this.buildTimeline();
     this.bindEvents();
     this.goToSlide(0);
-  },
-
-  buildDots() {
-    if (!this.dotsContainer) return;
-    this.dotsContainer.innerHTML = '';
-    this.dots = [];
-
-    this.slides.forEach((_, idx) => {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = 'slide-dot' + (idx === 0 ? ' active' : '');
-      dot.setAttribute('role', 'tab');
-      dot.setAttribute('aria-label', `Go to slide ${idx + 1}`);
-      dot.addEventListener('click', () => this.goToSlide(idx));
-      this.dotsContainer.appendChild(dot);
-      this.dots.push(dot);
-    });
   },
 
   buildTimeline() {
@@ -94,7 +88,6 @@ const StorySlideshow = {
       button.textContent = String(index + 1).padStart(2, '0');
       button.setAttribute('aria-label', `Chapter ${index + 1}: ${title}`);
       button.title = title;
-      button.dataset.title = title;
       button.addEventListener('click', () => this.goToSlide(index));
       list.appendChild(button);
       if (!slide.classList.contains('final-slide')) {
@@ -114,12 +107,6 @@ const StorySlideshow = {
       slide.classList.toggle('active', i === index);
     });
 
-    this.dots.forEach((dot, i) => {
-      dot.classList.toggle('active', i === index);
-      dot.setAttribute('aria-selected', i === index ? 'true' : 'false');
-    });
-
-    const changed = this.currentIndex !== index;
     this.currentIndex = index;
     this.timeline?.forEach((button, i) => {
       button.classList.toggle('active', i === index);
@@ -127,20 +114,6 @@ const StorySlideshow = {
       if (i === index) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
     });
-    const currentTitle = document.querySelector('.timeline-current');
-    if (currentTitle) currentTitle.textContent = this.timeline?.[index].dataset.title || '';
-    if (changed && this.timeline?.[index]) {
-      const list = document.querySelector('.story-timeline');
-      const button = this.timeline[index];
-      list.scrollTo({ left: button.offsetLeft - list.clientWidth / 2 + button.offsetWidth / 2, behavior: 'smooth' });
-    }
-    if (changed && index === this.slides.length - 1) {
-      const final = this.slides[index];
-      final.classList.remove('celebrate');
-      void final.offsetWidth;
-      final.classList.add('celebrate');
-    }
-
     if (this.currentNumEl) {
       this.currentNumEl.textContent = index + 1;
     }
@@ -154,67 +127,39 @@ const StorySlideshow = {
     }
   },
 
-  next() {
-    if (this.currentIndex < this.slides.length - 1) {
-      this.goToSlide(this.currentIndex + 1);
-    }
-  },
-
-  prev() {
-    if (this.currentIndex > 0) {
-      this.goToSlide(this.currentIndex - 1);
-    }
-  },
-
   bindEvents() {
     if (this.prevBtn) {
-      this.prevBtn.addEventListener('click', () => this.prev());
+      this.prevBtn.addEventListener('click', () => this.turnPage(-1));
     }
     if (this.nextBtn) {
-      this.nextBtn.addEventListener('click', () => this.next());
+      this.nextBtn.addEventListener('click', () => this.turnPage(1));
     }
 
     document.querySelector('.hero .story-button')?.addEventListener('click', () => this.goToSlide(0));
     document.querySelector('.restart-story')?.addEventListener('click', () => {
       this.goToSlide(0);
-      document.getElementById('story-slideshow').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('story-slideshow').scrollIntoView({ block: 'start' });
       this.nextBtn?.focus({ preventScroll: true });
     });
 
-    // Keyboard navigation (left/right arrows)
-    document.addEventListener('keydown', (e) => {
-      if (e.target.closest('button, a, input, textarea, select, dialog')) return;
-      if (e.key === 'ArrowRight') this.next();
-      if (e.key === 'ArrowLeft') this.prev();
+    const viewport = document.querySelector('.slideshow-viewport');
+    viewport.addEventListener('keydown', event => {
+      if (event.target !== viewport) return;
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      this.goToSlide(this.currentIndex + (event.key === 'ArrowRight' ? 1 : -1));
     });
-
-    // Touch swipe support for mobile
-    const viewport = document.getElementById('story-slideshow');
-    if (viewport) {
-      viewport.addEventListener('touchstart', (e) => {
-        if (e.target.closest('.story-timeline, button, a')) { this.touchStartX = null; return; }
-        this.touchStartX = e.changedTouches[0].screenX;
-      }, { passive: true });
-
-      viewport.addEventListener('touchend', (e) => {
-        if (this.touchStartX === null) return;
-        this.touchEndX = e.changedTouches[0].screenX;
-        this.handleSwipe();
-      }, { passive: true });
-    }
+    bindHorizontalSwipe(viewport, direction => this.goToSlide(this.currentIndex + direction),
+      '.travel-carousel, a, .restart-story');
   },
 
-  handleSwipe() {
-    const swipeDistance = this.touchEndX - this.touchStartX;
-    const threshold = 40; // minimum swipe distance in pixels
-    if (swipeDistance < -threshold) {
-      // Swiped left -> next slide
-      this.next();
-    } else if (swipeDistance > threshold) {
-      // Swiped right -> prev slide
-      this.prev();
-    }
+  turnPage(direction) {
+    this.goToSlide(this.currentIndex + direction);
+    const viewport = document.querySelector('.slideshow-viewport');
+    viewport.focus({ preventScroll: true });
+    viewport.scrollIntoView({ block: 'start' });
   }
+
 };
 
 // --------------------------------------------------------------------------

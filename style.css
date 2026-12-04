@@ -1068,42 +1068,131 @@ button, input, select, textarea {
 .home-page .hero-polaroid { width: min(100%, 390px); margin: 1rem 0; padding: 12px 12px 22px; }
 .home-page .hero-polaroid img { filter: grayscale(1); }
 .home-page .story-button { padding-inline: 1.7rem; }
-.home-page .slideshow-wrapper { box-shadow: 0 20px 60px #2b18200d; }
-.home-page .story-timeline { margin-bottom: 0; padding: 1.5rem 2px .5rem; }
-.home-page .timeline-list { min-width: 440px; }
-.home-page .timeline-chapter { transition: transform .2s, background .2s, box-shadow .2s; }
-.home-page .timeline-chapter.visited { background: #f2e5e3; color: #8b1e2d; }
-.home-page .timeline-chapter.active { background: #8b1e2d; color: white; box-shadow: 0 0 0 5px #8b1e2d1c; }
-.home-page .timeline-chapter::after { content: attr(data-title); position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 180px; padding: .45rem .6rem; background: #24151b; color: white; font: 500 .7rem/1.3 var(--font-sans); opacity: 0; visibility: hidden; pointer-events: none; z-index: 4; }
-.home-page .timeline-chapter:hover::after, .home-page .timeline-chapter:focus-visible::after { opacity: 1; visibility: visible; }
-.home-page .timeline-current { margin: .4rem 0 2.4rem; color: #8b1e2d; font: 600 .72rem/1.4 var(--font-sans); letter-spacing: .04em; text-align: center; }
-.home-page .slide-content-grid { align-items: center; }
-.home-page .slide-body { max-width: 38rem; }
-.home-page .story-slide.active .slide-text-col { animation: home-reveal .45s ease both; }
-.home-page .story-slide.active .slide-photos-col { animation: home-reveal .55s .08s ease both; }
-.home-page .first-day-collage, .home-page .memory-collage, .home-page .florida-photos { gap: 9px; }
-.home-page .first-day-photo, .home-page .memory-collage button, .home-page .florida-photos button { overflow: hidden; background: #f0e8e2; transition: transform .25s, box-shadow .25s; }
-.home-page .first-day-photo:hover, .home-page .memory-collage button:hover, .home-page .florida-photos button:hover { transform: translateY(-3px); box-shadow: 0 10px 25px #24151b20; }
-.home-page .first-day-photo:first-child img { aspect-ratio: 4 / 3; object-fit: cover; }
-.home-page .memory-collage img { aspect-ratio: 1 / 1.05; }
-.home-page .florida-photos img { height: clamp(240px, 28vw, 370px); }
-.home-page .travel-photo { height: clamp(320px, 35vw, 460px); padding: 8px; background: #f2ebe5; }
-.home-page .travel-dots button { width: 32px; height: 36px; padding: 14px 12px; }
-.home-page .travel-dots button::after { transition: transform .2s, background .2s; }
-.home-page .travel-dots button[aria-current="true"]::after { transform: scale(1.4); }
-.home-page .christmas-grid, .home-page .challenge-grid { max-width: 650px; padding: clamp(2rem, 6vw, 5rem) 0; }
-.home-page .final-screen-wrapper { background: radial-gradient(circle at 50% 0, #512632, #24151b 70%); }
-@keyframes home-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+/* Anniversary letter and album */
+.home-page .intro-letter-card {
+  scroll-margin-top: 85px;
+  max-width: 680px;
+  margin-bottom: clamp(2.5rem, 7vw, 6rem);
+  padding: clamp(1.7rem, 6vw, 4.5rem);
+  background: radial-gradient(#7b493414 .55px, transparent .85px) 0 0 / 5px 5px, #fcf2e3;
+  border: 1px solid #d6bfb0;
+  box-shadow: inset 0 0 0 7px #fcf2e3, inset 0 0 0 8px #dfcbbb, 0 16px 38px #42252c18;
+}
+.home-page .letter-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+  padding-bottom: .8rem;
+  border-bottom: 1px solid #d6bfb0;
+  color: #78313b;
+}
+.home-page .letter-heading h2, .home-page .letter-heading time {
+  font: 700 .8rem/1.4 var(--font-sans);
+  letter-spacing: .06em;
+}
+.home-page .intro-salutation {
+  margin: 1.5rem 0 1rem;
+  color: #702632;
+  font: italic clamp(2.15rem, 5vw, 3.4rem)/1.1 Georgia, serif;
+}
+.home-page .intro-paragraph { margin: .9rem 0 0; color: #39272c; font: 1.12rem/1.65 Georgia, serif; }
+.home-page .slideshow-wrapper { background: #fffbf4; border-color: #e2cfc4; box-shadow: 0 20px 60px #2b182014; }
+.home-page .slideshow-top-bar { align-items: baseline; flex-wrap: wrap; gap: .55rem 1rem; }
+.home-page #story-title {
+  color: #632531;
+  font: 400 clamp(2rem, 5vw, 3.6rem)/1.1 Georgia, serif;
+  letter-spacing: -.045em;
+}
+.home-page .slideshow-counter { color: #78313b; font-size: .85rem; }
+.home-page .story-timeline { overflow: visible; margin: .5rem 0 clamp(1.35rem, 4vw, 2.8rem); }
+.home-page .timeline-list {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-items: center;
+  min-width: 0;
+  gap: .65rem 0;
+}
+.home-page .timeline-chapter { width: 44px; color: #78313b; font-size: .85rem; }
+.home-page .timeline-chapter.visited { background: #f2e5e3; color: #78313b; }
+.home-page .timeline-chapter.active { background: #8b1e2d; color: white; box-shadow: 0 0 0 4px #8b1e2d22; }
+.home-page .slideshow-viewport { min-height: 0; scroll-margin-top: 85px; touch-action: pan-y pinch-zoom; }
+.home-page .slide-content-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+}
+.home-page .slide-title { color: #48212c; font: 400 clamp(1.95rem, 4vw, 3.25rem)/1.08 Georgia, serif; }
+.home-page .story-slide.active { animation: album-page-in .25s ease-out both; }
+.home-page .christmas-grid, .home-page .challenge-grid {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 36rem;
+  padding: clamp(.8rem, 3vw, 2rem) 0;
+  text-align: left;
+}
+.home-page .first-day-collage, .home-page .memory-collage, .home-page .florida-photos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.6rem, 2vw, 1rem);
+  align-items: center;
+}
+.home-page .first-day-photo:first-child { grid-column: auto; }
+.home-page .enlarge-photo {
+  display: block;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid #e2cfc4;
+  border-radius: 2px;
+  background: #fffdf8;
+  box-shadow: 0 4px 12px #42252c18;
+}
+.home-page .enlarge-photo:not(.travel-photo) img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 0;
+}
+.home-page .florida-photos button:first-child { padding-bottom: 1rem; transform: rotate(-2deg); }
+.home-page .travel-photo { height: clamp(260px, 39vw, 480px); padding-bottom: 12px; }
+.home-page .travel-dots { flex-wrap: wrap; }
+.home-page .slideshow-nav-bar { gap: .65rem; padding: 1rem 0 0; border-top: 1px solid #e2cfc4; }
+.home-page .slide-arrow-btn {
+  min-height: 44px;
+  padding: .55rem .95rem;
+  white-space: normal;
+  border: 1px solid #8b1e2d;
+  border-radius: 3px;
+  background: #8b1e2d;
+  color: #fffaf3;
+  font: 700 .88rem/1.2 var(--font-sans);
+}
+.home-page .slide-arrow-btn:hover:not(:disabled) { background: #68202e; transform: none; }
+.home-page .slide-arrow-btn:disabled { background: #f3e9e2; color: #6a585a; border-color: #e2cfc4; opacity: 1; }
+.home-page .final-screen-wrapper {
+  padding: clamp(1.5rem, 6vw, 4.25rem) 1rem;
+  background: #4d2532;
+  border: 4px double #bb8e91;
+}
+.home-page .final-completed-title {
+  margin-bottom: .85rem;
+  font: 400 clamp(1.85rem, 5vw, 3.6rem)/1.12 Georgia, serif;
+  text-transform: none;
+}
+.home-page .final-line { margin: 1.25rem 0; font: 400 clamp(1.25rem, 3vw, 1.85rem)/1.45 Georgia, serif; }
+@keyframes album-page-in { from { opacity: .45; } to { opacity: 1; } }
 @media (max-width: 768px) {
-  .home-page .hero { gap: 2.5rem; padding: 3.5rem 1.5rem 5rem; }
-  .home-page .hero-title { font-size: clamp(3.5rem, 14vw, 6rem); }
+  .home-page .hero { gap: 2rem; padding: 3.25rem 1.5rem 5rem; }
+  .home-page .hero-title { font-size: clamp(3.1rem, 14vw, 6rem); }
   .home-page .hero-polaroid { width: min(75%, 300px); }
-  .home-page .timeline-current { margin-bottom: 1.8rem; }
-  .home-page .travel-photo { height: min(62vh, 420px); }
-  .home-page .florida-photos img { height: 260px; }
+  .home-page .slide-content-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 550px) {
+  .home-page .timeline-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .home-page .timeline-list::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-page .story-slide.active .slide-text-col, .home-page .story-slide.active .slide-photos-col { animation: none; }
+  .home-page .story-slide.active { animation: none; }
 }
 
 /* Shared finishing touches: keep each page's own layout and character. */

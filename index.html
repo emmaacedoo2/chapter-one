@@ -7,8 +7,6 @@
   <link rel="stylesheet" href="style.css">
   <style>
     .christmas-grid { grid-template-columns: 1fr; max-width: 620px; margin: auto; }
-    .distance-detail { display: flex; align-items: center; gap: .8rem; margin-top: 2rem; color: #242126; font-size: 1.1rem; }
-    .distance-detail::before, .distance-detail::after { content: ''; height: 1px; flex: 1; background: repeating-linear-gradient(to right, #8b1e2d 0 5px, transparent 5px 10px); opacity: .5; }
     .memory-collage { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .memory-collage button, .travel-photo { padding: 0; border: 0; background: transparent; cursor: zoom-in; }
     .memory-collage img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 9px; }
@@ -26,11 +24,21 @@
     .travel-dots button { width: 28px; height: 28px; padding: 10px; border: 0; background: transparent; cursor: pointer; }
     .travel-dots button::after { content: ''; display: block; width: 8px; height: 8px; border-radius: 50%; background: #c7b8b8; }
     .travel-dots button[aria-current="true"]::after { background: #8b1e2d; }
-    .photo-viewer { position: fixed; inset: 0; max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; padding: 3rem 1rem 1rem; border: 0; background: rgba(20, 20, 25, .95); }
-    .photo-viewer::backdrop { background: rgba(20, 20, 25, .8); }
+    .photo-viewer {
+      position: fixed; inset: 0; max-width: none; max-height: none;
+      width: 100%; height: 100%; margin: 0; border: 0;
+      padding: max(.65rem, env(safe-area-inset-top)) 1rem max(.65rem, env(safe-area-inset-bottom));
+      color: #fff9ef; background: #21171c;
+    }
+    .photo-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .6rem; }
     .photo-viewer img { display: block; width: 100%; height: 100%; object-fit: contain; }
-    .photo-viewer button { position: absolute; right: 1rem; top: .5rem; color: white; background: transparent; border: 0; font-size: 2rem; cursor: pointer; }
-    @media (max-width: 768px) { .travel-photo { height: min(70vh, 420px); } }
+    .photo-viewer button {
+      min-height: 44px; padding: .45rem .75rem; border: 1px solid #c5959f; border-radius: 4px;
+      background: #48212c; color: inherit; cursor: pointer; font: inherit;
+    }
+    .photo-viewer .viewer-close { justify-self: end; min-width: 44px; font-size: 1.35rem; }
+    .viewer-controls { display: flex; align-items: center; justify-content: center; gap: .65rem; }
+    .viewer-count { white-space: nowrap; }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,7 +104,7 @@
       <h1 class="hero-title">CHAPTER ONE.</h1>
       <p class="hero-name-subtitle">dom &amp; emma</p>
       <p class="hero-dates">December 8, 2025 — December 8, 2026</p>
-      <a class="story-button" href="#story-slideshow">OPEN OUR STORY ♡</a>
+      <a class="story-button" href="#anniversary-letter">OPEN OUR STORY ♡</a>
       <p class="hero-love-note">Every love story is beautiful, but this one is ours.</p>
     </div>
     <figure class="hero-polaroid"><img src="images/IMG_1237.jpeg" alt="Dom and Emma standing together outdoors"><figcaption>you &amp; me ♡</figcaption></figure>
@@ -108,7 +116,8 @@
     <div class="scrapbook-container">
 
       <!-- Homepage Introduction Letter -->
-      <article class="intro-letter-card" data-animate>
+      <article class="intro-letter-card" id="anniversary-letter" aria-labelledby="letter-title">
+        <div class="letter-heading"><h2 id="letter-title">A little note for you</h2><time datetime="2026-12-08">December 8, 2026</time></div>
         <p class="intro-salutation">Hey Dom,</p>
         <p class="intro-paragraph">
           If you're reading this, it means that... <strong>YES! WE DID IT!</strong> We've officially made it through a whole year together!!
@@ -117,32 +126,32 @@
           Before anything else, I wanted to make a little recap of what our first chapter has been like.
         </p>
         <p class="intro-paragraph intro-lead">
-          Even though we've known each other for much longer, I want our story to start on December 8, 2025...
+          Even though we've known each other for longer, I want our story to start on December 8, 2025...
         </p>
       </article>
 
       <!-- Slideshow Container -->
-      <section class="slideshow-wrapper" id="story-slideshow" aria-label="Our First Year Together Slideshow" data-animate>
+      <section class="slideshow-wrapper" id="story-slideshow" aria-labelledby="story-title">
         
         <!-- Slideshow Header Status Bar -->
         <div class="slideshow-top-bar">
-          <span class="slideshow-chapter-tag">Chapter One</span>
+          <h2 id="story-title">Eight chapters of us.</h2>
           <div class="slideshow-counter" aria-live="polite">
-            Slide <span id="current-slide-num">1</span> of <span id="total-slides-num">8</span>
+            Chapter <span id="current-slide-num">1</span> of <span id="total-slides-num">8</span>
           </div>
         </div>
 
-        <nav class="story-timeline" aria-label="Story chapters"><div class="timeline-list" id="timeline-list"></div></nav><p class="timeline-current" aria-live="polite"></p>
+        <nav class="story-timeline" aria-label="Story chapters"><div class="timeline-list" id="timeline-list"></div></nav>
 
         <!-- Slides Display Area -->
-        <div class="slideshow-viewport">
+        <div class="slideshow-viewport" tabindex="0" role="group" aria-label="Current story chapter">
           
           <!-- SLIDE 1: The day it all started -->
           <article class="story-slide active" data-slide-index="0">
             <div class="slide-content-grid">
               <div class="slide-text-col">
                 <span class="slide-date-tag">December 8, 2025</span>
-                <h2 class="slide-title">The day it all started</h2>
+                <h3 class="slide-title">The day it all started</h3>
                 <div class="slide-body">
                   <p>It all started on December 8, 2025, when we were flying back home from Pittsburgh to Florida.</p>
                   <p>Because, believe it or not, I met your family and went to your house before we were even officially dating... but the wait was worth it.</p>
@@ -162,14 +171,13 @@
           <article class="story-slide" data-slide-index="1">
             <div class="slide-content-grid christmas-grid">
               <div class="slide-text-col">
-                <h2 class="slide-title">Christmas apart</h2>
+                <h3 class="slide-title">Christmas apart</h3>
                 <div class="slide-body">
                   <p>Not long after that, we had to say goodbye again and spend Christmas away from each other.</p>
                   <p>Spending the holidays apart isn't easy, and long distance isn't for everyone, but we made it work.</p>
                   <p>We spent those days with our families and our people, me in Madrid and you in Pittsburgh, waiting until we could finally see each other again.</p>
                 </div>
               </div>
-              <div class="distance-detail" aria-hidden="true">♥ &nbsp; ♥</div>
             </div>
           </article>
 
@@ -177,7 +185,7 @@
           <article class="story-slide" data-slide-index="2">
             <div class="slide-content-grid">
               <div class="slide-text-col">
-                <h2 class="slide-title">Volleyball season, Valentine's Day &amp; graduation</h2>
+                <h3 class="slide-title">Volleyball season, Valentine's Day &amp; graduation</h3>
                 <div class="slide-body">
                   <p>After Christmas, we were finally back together, but my volleyball season was starting, and I honestly thought we were barely going to see each other.</p>
                   <p>But, as always, you made the effort to find time, even when you barely had any, and came to see me almost every weekend.</p>
@@ -199,7 +207,7 @@
           <article class="story-slide" data-slide-index="3">
             <div class="slide-content-grid">
               <div class="slide-text-col">
-                <h2 class="slide-title">Summer, Madrid &amp; Italy</h2>
+                <h3 class="slide-title">Summer, Madrid &amp; Italy</h3>
                 <div class="slide-body">
                   <p>Then summer came, and we had to be apart again.</p>
                   <p>We struggled, but about a month later, we were finally together again. And this time, it was your first time in Spain, in Madrid, MY city!!</p>
@@ -224,7 +232,7 @@
           <article class="story-slide" data-slide-index="4">
             <div class="slide-content-grid">
               <div class="slide-text-col">
-                <h2 class="slide-title">Back to Florida</h2>
+                <h3 class="slide-title">Back to Florida</h3>
                 <div class="slide-body">
                   <p>Then we had to say goodbye again, but luckily not for too long.</p>
                   <p>I came back, and we got to spend a few days together before starting college.</p>
@@ -242,7 +250,7 @@
           <article class="story-slide" data-slide-index="5">
             <div class="slide-content-grid challenge-grid">
               <div class="slide-text-col">
-                <h2 class="slide-title">Another unexpected challenge</h2>
+                <h3 class="slide-title">Another unexpected challenge</h3>
                 <div class="slide-body">
                   <p>Unfortunately, just two weeks after coming back to the US and finally leaving long distance behind, I gave you a pretty big scare.</p>
                   <p>Another month apart, but as always, we managed to get through it.</p>
@@ -257,7 +265,7 @@
           <article class="story-slide" data-slide-index="6">
             <div class="slide-content-grid">
               <div class="slide-text-col">
-                <h2 class="slide-title">One year later</h2>
+                <h3 class="slide-title">One year later</h3>
                 <div class="slide-body">
                   <p>And finally, I was back.</p>
                   <p>Since then, we've made so many plans and spent so much time together.</p>
@@ -281,18 +289,14 @@
           <!-- SLIDE 8: To be continued... (Simple Final Screen) -->
           <article class="story-slide final-slide" data-slide-index="7">
             <div class="final-screen-wrapper">
-              <div class="final-heart-symbol">❤️</div>
-              <h2 class="final-completed-title">Chapter One: Completed. ❤️</h2>
+              <h3 class="final-completed-title">Chapter One: Completed. ❤️</h3>
               <div class="final-loading-container">
-                <p class="final-loading-text">Chapter Two: Loading<span class="dot-pulse">...</span></p>
-                <div class="loading-progress-bar" aria-hidden="true">
-                  <div class="loading-progress-fill"></div>
-                </div>
+                <p class="final-loading-text">Chapter Two: Loading...</p>
               </div>
-              <p class="final-note">TO BE CONTINUED ♡</p>
+              <p class="final-line">The end of Chapter One.<br>The beginning of everything else.</p>
+              <p class="final-note">To be continued... ♡</p>
               <div class="final-stamp">ONE YEAR OF US · DEC 08, 2026</div>
               <button type="button" class="story-button restart-story">ONE MORE TIME? ♡</button>
-              <div class="final-particles" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div>
             </div>
           </article>
 
@@ -300,16 +304,12 @@
 
         <!-- Slideshow Navigation Controls -->
         <div class="slideshow-nav-bar">
-          <button type="button" class="slide-arrow-btn" id="btn-prev-slide" aria-label="Previous slide">
-            &larr; previous
+          <button type="button" class="slide-arrow-btn" id="btn-prev-slide">
+            Previous chapter
           </button>
           
-          <div class="slide-dots-container" id="slide-dots-list" role="tablist" aria-label="Slides">
-            <!-- Rendered by script.js -->
-          </div>
-
-          <button type="button" class="slide-arrow-btn" id="btn-next-slide" aria-label="Next slide">
-            next &rarr;
+          <button type="button" class="slide-arrow-btn" id="btn-next-slide">
+            Next chapter
           </button>
         </div>
 
@@ -343,8 +343,13 @@
   </aside>
 
   <dialog class="photo-viewer" aria-label="Full-size photo viewer">
-    <button type="button" aria-label="Close photo viewer">×</button>
-    <img src="" alt="">
+    <button class="viewer-close" type="button" aria-label="Close photo viewer" autofocus>×</button>
+    <img alt="">
+    <div class="viewer-controls">
+      <button class="viewer-prev" type="button">Previous photo</button>
+      <span class="viewer-count" aria-live="polite"></span>
+      <button class="viewer-next" type="button">Next photo</button>
+    </div>
   </dialog>
   <script src="script.js"></script>
   <script>
@@ -383,13 +388,7 @@
     });
     carousel.querySelector('.travel-prev').addEventListener('click', () => showPhoto(photoIndex - 1));
     carousel.querySelector('.travel-next').addEventListener('click', () => showPhoto(photoIndex + 1));
-    let touchX = 0;
-    carousel.addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; e.stopPropagation(); }, { passive: true });
-    carousel.addEventListener('touchend', e => {
-      const distance = e.changedTouches[0].clientX - touchX;
-      if (Math.abs(distance) > 40) showPhoto(photoIndex + (distance < 0 ? 1 : -1));
-      e.stopPropagation();
-    }, { passive: true });
+    bindHorizontalSwipe(carousel.querySelector('.travel-photo'), direction => showPhoto(photoIndex + direction));
     carousel.addEventListener('keydown', e => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.stopPropagation(); e.preventDefault();
@@ -397,10 +396,13 @@
       }
     });
     showPhoto(0);
+    return travelPhotos.map(([file, alt]) => ({ src: 'images/' + file, alt }));
     }
     const carousels = document.querySelectorAll('.travel-carousel');
-    setupCarousel(carousels[0], travelPhotos);
-    setupCarousel(carousels[1], yearPhotos);
+    const carouselGalleries = new Map([
+      [carousels[0], setupCarousel(carousels[0], travelPhotos)],
+      [carousels[1], setupCarousel(carousels[1], yearPhotos)]
+    ]);
     document.querySelectorAll('.first-day-collage img').forEach(image => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -410,19 +412,42 @@
       button.appendChild(image);
     });
     const viewer = document.querySelector('.photo-viewer');
-    let viewerOpener = null;
+    const viewerImage = viewer.querySelector('img');
+    const viewerCount = viewer.querySelector('.viewer-count');
+    let viewerOpener;
+    let gallery = [];
+    let viewing = 0;
+
+    function viewPhoto(index) {
+      viewing = (index + gallery.length) % gallery.length;
+      const { src, alt } = gallery[viewing];
+      viewerImage.src = src;
+      viewerImage.alt = alt;
+      viewerCount.textContent = `${viewing + 1} / ${gallery.length}`;
+    }
+
     document.querySelectorAll('.enlarge-photo').forEach(button => button.addEventListener('click', () => {
       viewerOpener = button;
       const image = button.querySelector('img');
-      viewer.querySelector('img').src = image.src;
-      viewer.querySelector('img').alt = image.alt;
+      gallery = carouselGalleries.get(button.closest('.travel-carousel'))
+        ?? [...button.closest('.slide-photos-col').querySelectorAll('img')];
+      viewPhoto(gallery.findIndex(photo => new URL(photo.src, document.baseURI).href === image.src));
       viewer.showModal();
       document.body.classList.add('viewer-open');
     }));
-    viewer.addEventListener('close', () => { document.body.classList.remove('viewer-open'); if (viewerOpener) viewerOpener.focus(); });
-    viewer.querySelector('button').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('close', () => {
+      document.body.classList.remove('viewer-open');
+      viewerOpener?.focus({ preventScroll: true });
+    });
+    viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
+    viewer.querySelector('.viewer-prev').addEventListener('click', () => viewPhoto(viewing - 1));
+    viewer.querySelector('.viewer-next').addEventListener('click', () => viewPhoto(viewing + 1));
     viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
-    viewer.addEventListener('keydown', e => e.stopPropagation());
+    viewer.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      viewPhoto(viewing + (e.key === 'ArrowRight' ? 1 : -1));
+    });
   </script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
