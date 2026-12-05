@@ -13,7 +13,6 @@ const overlay = get('surfers-overlay');
 const controls = get('surfers-controls');
 const buttons = Object.fromEntries([...stage.querySelectorAll('[data-surf]')].map(button => [button.dataset.surf, button]));
 const ctx = canvas.getContext('2d');
-const storage = () => window.localStorage;
 
 const keys = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -27,6 +26,9 @@ else {
 }
 
 function open() {
+  if (window.chapterArcadeProgress?.ready === false) return;
+  const activeStorage = window.chapterArcadeProgress?.storage();
+  const storage = () => activeStorage || window.localStorage;
   const scope = new AbortController();
   const listen = (target, event, handler) => target.addEventListener(event, handler, { signal: scope.signal });
   const renderer = createRenderer(ctx);
@@ -163,9 +165,9 @@ function open() {
     screen();
   }
 
-  function exit() {
+  function exit(saveBeforeExit = true) {
     stopClock();
-    persistRun();
+    if (saveBeforeExit) persistRun();
     scope.abort();
     if (audio && audio.state !== 'closed') audio.close().catch(() => {});
     stage.hidden = true;
@@ -174,6 +176,7 @@ function open() {
     launch.focus();
   }
 
+  listen(window, 'arcade-account-change', () => exit(false));
   listen(buttons.play, 'click', play);
   listen(buttons.pause, 'click', hold);
   listen(buttons.exit, 'click', exit);

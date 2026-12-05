@@ -1817,10 +1817,36 @@ const DateApp = {
   completed: [],
 
   init() {
-    this.loadStorage();
     this.bindEvents();
+    const status = document.getElementById('date-sync');
+    const copy = document.getElementById('date-import');
+    this.sync = createFeatureSync(['date-favorite', 'date-completed'], status, mode => {
+      if (mode === 'guest') this.loadStorage();
+      else {
+        const ids = kind => this.sync.list(kind).filter(row => row.payload === true).map(row => Number(row.id));
+        this.favorites = ids('date-favorite');
+        this.completed = ids('date-completed');
+      }
+      copy.hidden = mode !== 'ready';
+      this.updateCounters();
+      this.renderSavedLists();
+      if (this.currentIdea) this.updateCurrentActionButtons();
+    });
+    copy.addEventListener('click', () => {
+      const items = [];
+      for (const [kind, key] of [['date-favorite', this.STORAGE_FAVORITES], ['date-completed', this.STORAGE_COMPLETED]]) {
+        try {
+          const ids = JSON.parse(localStorage.getItem(key) || '[]');
+          for (const id of new Set(Array.isArray(ids) ? ids : [])) {
+            if (this.ideas.some(idea => idea.id === id)) items.push({ kind, id: String(id), payload: true });
+          }
+        } catch { /* Leave unreadable browser data intact. */ }
+      }
+      void this.sync.import(items);
+    });
     this.updateCounters();
     this.renderSavedLists();
+    void this.sync.init();
   },
 
   loadStorage() {
@@ -1961,6 +1987,10 @@ const DateApp = {
   },
 
   toggleFavorite(id) {
+    if (this.sync.mode !== 'guest') {
+      void this.sync.save('date-favorite', String(id), !this.favorites.includes(id));
+      return;
+    }
     const idx = this.favorites.indexOf(id);
     if (idx > -1) {
       this.favorites.splice(idx, 1);
@@ -1974,6 +2004,10 @@ const DateApp = {
   },
 
   toggleCompleted(id) {
+    if (this.sync.mode !== 'guest') {
+      void this.sync.save('date-completed', String(id), !this.completed.includes(id));
+      return;
+    }
     const idx = this.completed.indexOf(id);
     if (idx > -1) {
       this.completed.splice(idx, 1);

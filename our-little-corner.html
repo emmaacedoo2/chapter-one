@@ -105,7 +105,11 @@
     </section></div>
       <section data-activity="letters" class="extra-panel" hidden><h2>Open When...</h2><p>Eight little pieces of my heart, for whenever you need them.</p><p id="letter-progress" aria-live="polite"></p><div id="letter-list" class="letter-list"></div></section>
       <section data-activity="booth" class="extra-panel photo-booth" hidden><div class="booth-strip" aria-hidden="true"><i></i><i></i><i></i></div><div><h2>Our Photo Booth</h2><p>Make another memory, one strip at a time.</p><a class="primary" href="https://mysketchbooth.com/" target="_blank" rel="noopener noreferrer">Open the Photo Booth ↗</a></div></section>
-      <section id="crossword" data-activity="crossword" hidden class="extra-panel"><span class="extra-kicker">A LITTLE BRAIN TEASER</span><h2>Our Crossword</h2><p>Tap a square, then type a letter. Tap an intersection again to switch direction. Answers have no spaces.</p><div class="crossword-layout"><div><div id="crossword-grid" class="crossword-grid" aria-label="Crossword grid"></div><p id="crossword-status" class="extra-status" aria-live="polite"></p><div class="extra-actions"><button type="button" id="crossword-check">Check Answers</button><button type="button" id="crossword-hint">Hint</button><button type="button" id="crossword-reveal">Reveal Letter</button><button type="button" id="crossword-reset">Reset</button></div></div><div class="clues"><div><h3>Across →</h3><ol id="across-clues"></ol></div><div><h3>Down ↓</h3><ol id="down-clues"></ol></div></div></div></section>
+      <section id="crossword" data-activity="crossword" hidden class="extra-panel"><span class="extra-kicker">A LITTLE BRAIN TEASER</span><h2>Our Crossword</h2><p>Tap a square, then type a letter. Tap an intersection again to switch direction. Answers have no spaces.</p><div class="crossword-layout"><div><div id="crossword-grid" class="crossword-grid" aria-label="Crossword grid"></div><p id="crossword-status" class="extra-status" aria-live="polite"></p>
+    <p id="crossword-sync" role="status">Checking sign-in…</p>
+    <div data-migration-tools hidden><button id="crossword-import" type="button" hidden>Copy browser saves</button></div>
+    <button id="crossword-retry-sync" type="button" hidden>Review pending save</button>
+<div class="extra-actions"><button type="button" id="crossword-check">Check Answers</button><button type="button" id="crossword-hint">Hint</button><button type="button" id="crossword-reveal">Reveal Letter</button><button type="button" id="crossword-reset">Reset</button></div></div><div class="clues"><div><h3>Across →</h3><ol id="across-clues"></ol></div><div><h3>Down ↓</h3><ol id="down-clues"></ol></div></div></div></section>
       <section id="chaos" data-activity="chaos" hidden class="extra-panel chaos-panel"><span class="extra-kicker">NO WRONG ANSWERS. PROBABLY.</span><h2>This or That: Chaos Edition 😂</h2><p id="chaos-progress"></p><h3 id="chaos-question">Which chaos are you choosing?</h3><div id="chaos-choices" class="chaos-choices"><button type="button"></button><span>OR</span><button type="button"></button></div><p id="chaos-reaction" class="extra-status" aria-live="polite"></p><div class="extra-actions"><button type="button" id="chaos-skip">Skip →</button><button type="button" id="chaos-replay" hidden>Play again ↻</button></div><p id="chaos-compare" aria-live="polite"></p></section>
       <section id="coupons" data-activity="coupons" hidden class="extra-panel"><span class="extra-kicker">A LITTLE BOOK OF LOVE</span><h2>Love Coupons 🎟️</h2><p>Redeem a little gift whenever the mood strikes ♡</p>
   <details><summary>Create a coupon</summary><form id="coupon-form" class="corner-inline"><label>Title <input maxlength="100" required></label><label>Gift <textarea maxlength="300" required></textarea></label><label><input type="checkbox"> Reusable</label><button class="secondary">Give coupon</button></form></details><div id="coupon-grid" class="coupon-grid"></div></section>
@@ -130,7 +134,9 @@
   <script src="corner-hunt.js?v=spider-hunt-8" defer></script>
   <script src="our-little-corner.js?v=corner-removals" defer></script>
   <script src="365-days.js" defer></script>
-  <script src="surprise-games.js?v=coupon-undo" defer></script>
+  <script src="feature-sync.js?v=remaining-sync" defer></script>
+  <script src="progress-sync.js" defer></script>
+  <script src="surprise-games.js?v=remaining-sync" defer></script>
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>
 </html>

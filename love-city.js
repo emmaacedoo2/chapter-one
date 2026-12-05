@@ -17,11 +17,13 @@ const skip=stage.querySelector('[data-city="skip"]'), interact=stage.querySelect
 const mapButton=minimap.parentElement;
 const holdButtons=stage.querySelectorAll('[data-city-hold]');
 const recovery=stage.querySelector('[data-city="recover"]');
-const storage=()=>window.localStorage;
 if(context) launch.addEventListener('click',openCity);
 else { launch.disabled=true; launch.textContent='Canvas unavailable'; }
 
 function openCity() {
+  if (window.chapterArcadeProgress?.ready === false) return;
+  const activeStorage = window.chapterArcadeProgress?.storage();
+  const storage = () => activeStorage || window.localStorage;
   const scope=new AbortController();
   const listen=(target,event,fn)=>target.addEventListener(event,fn,{signal:scope.signal});
   const progress=loadCity(storage);
@@ -179,8 +181,10 @@ function openCity() {
     if(panel===null)showMenu('pause');
     else if(panel!=='title')play();
   }
-  function leave() {
-    stop();save();scope.abort();
+  function leave(saveBeforeExit = true) {
+    stop();
+    if (saveBeforeExit) save();
+    scope.abort();
     if(audio&&audio.state!=='closed')audio.close().catch(()=>{});
     stage.hidden=true;
     lobby.hidden=false;
@@ -309,6 +313,7 @@ function openCity() {
     }
   }
 
+  listen(window, 'arcade-account-change', () => leave(false));
   listen(stage,'click',event=>{
     const value=event.target.closest('[data-city]')?.dataset.city;
     if(value==='recover'){

@@ -28,7 +28,7 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
 
   <!-- Light Comic Collage Background with Soft Overlay -->
   <div class="site-background" aria-hidden="true"></div>
@@ -263,6 +263,8 @@
 
     <!-- TAB 2: Favorites View -->
     <section id="view-favorites" class="tab-view-section hidden">
+      <p id="date-sync" role="status">Checking sign-in…</p>
+      <div data-migration-tools hidden><button id="date-import" type="button" hidden>Copy browser saves</button></div>
       <div class="saved-items-container" id="favorites-list">
         <!-- Rendered by date-ideas.js -->
       </div>
@@ -277,7 +279,9 @@
 
   </div>
 
-  <script src="date-ideas.js"></script>
+  <script src="our-travels-storage.js?v=chapter-account" defer></script>
+  <script src="feature-sync.js?v=remaining-sync" defer></script>
+  <script src="date-ideas.js?v=remaining-sync" defer></script>
   <script src="roulette.js" defer></script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>

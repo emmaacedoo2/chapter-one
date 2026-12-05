@@ -77,6 +77,7 @@
   let finished = false;
   let keysDown = new Set();
   let storageWarning = '';
+  let gameStorage;
   // A touch target around the stationary ball lets the rest of the page scroll.
   const ballTarget = document.createElement('div');
   ballTarget.className = 'basketball-touch-target';
@@ -85,7 +86,7 @@
 
   function loadBest(id) {
     try {
-      return Number(window.localStorage.getItem(gameInfo[id].bestKey)) || 0;
+      return Number((gameStorage || window.localStorage).getItem(gameInfo[id].bestKey)) || 0;
     } catch (error) {
       storageWarning = 'Local storage is unavailable; this high score will not persist.';
       return 0;
@@ -94,7 +95,7 @@
 
   function persistBest(id, score) {
     try {
-      window.localStorage.setItem(gameInfo[id].bestKey, String(score));
+      (gameStorage || window.localStorage).setItem(gameInfo[id].bestKey, String(score));
       storageWarning = '';
     } catch (error) {
       storageWarning = 'Local storage is unavailable; this high score will not persist.';
@@ -776,7 +777,8 @@
   }
 
   function launch(id) {
-    if (!gameInfo[id]) return;
+    if (!gameInfo[id] || window.chapterArcadeProgress?.ready === false) return;
+    gameStorage = window.chapterArcadeProgress?.storage();
     stopLoop();
     clearInput();
     activeId = id;
@@ -845,6 +847,19 @@
       startLoop();
     }
     updateHud();
+  }
+
+  if (typeof createProgressSync === 'function') {
+    const keys = [...Object.values(gameInfo).map(game => game.bestKey),
+      'chapterOne.loveSurfers.v1', 'chapterOne.loveCity.v1'];
+    window.chapterArcadeProgress = createProgressSync('arcade-progress', keys,
+      document.getElementById('arcade-sync'), document.getElementById('arcade-import'),
+      document.getElementById('arcade-retry-sync'), (mode, switched) => {
+        if (!switched) return;
+        if (activeId) returnToArcade();
+        window.dispatchEvent(new Event('arcade-account-change'));
+      });
+    void window.chapterArcadeProgress.init();
   }
 
   document.querySelectorAll('[data-launch-game]').forEach(button => {

@@ -30,7 +30,7 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
   <div class="site-background" aria-hidden="true"></div>
   <main class="arcade-page-container">
 
@@ -40,6 +40,9 @@
       <p>Eight games for our December 8 anniversary ♡</p>
     </header>
 
+    <p id="arcade-sync" role="status">Checking sign-in…</p>
+    <div data-migration-tools hidden><button id="arcade-import" type="button" hidden>Copy browser saves</button></div>
+    <button id="arcade-retry-sync" type="button" hidden>Review pending save</button>
     <section class="arcade-game-grid" id="arcade-lobby" aria-label="Choose a game">
       <article class="arcade-game-card">
         <span class="arcade-game-number">CO-OP PUZZLE</span>
@@ -227,9 +230,12 @@
   </main>
   <script src="arcade-mobile.js"></script>
   <script src="our-arcade-new-games.js"></script>
-  <script src="our-arcade.js"></script>
-  <script type="module" src="love-surfers.js"></script>
-  <script type="module" src="love-city.js"></script>
+  <script src="our-travels-storage.js?v=chapter-account" defer></script>
+  <script src="feature-sync.js?v=remaining-sync" defer></script>
+  <script src="progress-sync.js" defer></script>
+  <script src="our-arcade.js?v=remaining-sync" defer></script>
+  <script type="module" src="love-surfers.js?v=remaining-sync"></script>
+  <script type="module" src="love-city.js?v=remaining-sync"></script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>

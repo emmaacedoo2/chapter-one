@@ -6,8 +6,8 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'feature-sync.js'), 'utf8');
 const shared = '00000000-0000-0000-0000-000000000000';
-const kinds = ['bucket', 'movie-watchlist', 'movie-watched', 'movie-review', 'movie-rating', 'song-memory', 'music-round'];
-const sharedKinds = new Set(['bucket', 'movie-watchlist', 'movie-watched', 'song-memory']);
+const kinds = ['bucket', 'movie-watchlist', 'movie-watched', 'movie-review', 'movie-rating', 'song-memory', 'music-round', 'date-favorite', 'date-completed', 'arcade-progress', 'spanish-progress', 'crossword-progress'];
+const sharedKinds = new Set(['bucket', 'movie-watchlist', 'movie-watched', 'song-memory', 'date-favorite', 'date-completed']);
 const turn = () => new Promise(resolve => setImmediate(resolve));
 
 function database() {
@@ -164,4 +164,28 @@ test('a stale read or delayed write cannot expose or save data after an account 
   assert.equal(tab.sync.list('movie-review').length, 0);
   assert.equal(tab.sync.list('movie-rating').length, 0);
   assert.equal(db.read('Emma', ['movie-rating']).length, 0);
+});
+
+test('Date Ideas favorites and completions are shared while the remaining progress kinds stay personal', async () => {
+  const db = database();
+  const emma = await browser(db, 'Emma');
+  const dom = await browser(db, 'Dom');
+  await emma.sync.save('date-favorite', '17', true);
+  await dom.sync.save('date-completed', '17', true);
+  for (const kind of ['arcade-progress', 'spanish-progress', 'crossword-progress']) {
+    await emma.sync.save(kind, 'example', { progress: 'Emma' });
+    await dom.sync.save(kind, 'example', { progress: 'Dom' });
+  }
+  emma.poll();
+  await turn();
+  assert.equal(dom.sync.row('date-favorite', '17').payload, true);
+  assert.equal(emma.sync.row('date-completed', '17').payload, true);
+  for (const kind of ['arcade-progress', 'spanish-progress', 'crossword-progress']) {
+    assert.equal(emma.sync.row(kind, 'example').payload.progress, 'Emma');
+    assert.equal(dom.sync.row(kind, 'example').payload.progress, 'Dom');
+  }
+  await dom.sync.save('date-favorite', '17', false);
+  emma.poll();
+  await turn();
+  assert.equal(emma.sync.row('date-favorite', '17').payload, false);
 });

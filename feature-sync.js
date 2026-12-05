@@ -131,7 +131,7 @@ function createFeatureSync(kinds, status, render) {
     },
     import(items) {
       if (mode !== 'ready') return;
-      const personal = items.filter(item => ['movie-rating', 'movie-review', 'music-battle'].includes(item.kind));
+      const personal = items.filter(item => ['movie-rating', 'movie-review', 'music-battle', 'arcade-progress', 'spanish-progress', 'crossword-progress'].includes(item.kind));
       if (personal.length && !confirm(`Import ${personal.length} personal browser records into ${profile.display_name}'s account? Continue only if these records belong to ${profile.display_name}. Cancel to leave personal data out.`)) {
         items = items.filter(item => !personal.includes(item));
       }
