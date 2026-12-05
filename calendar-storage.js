@@ -32,8 +32,6 @@ const CalendarStorage = {
   connect() {
     const account = CornerSync.identity?.id || null;
     const signedIn = Boolean(CornerSync.account);
-    document.getElementById('calendar-sign-in').hidden = signedIn;
-    document.getElementById('calendar-sign-out').hidden = !signedIn;
     if (this.account === account) {
       if (!account) this.status(CornerSync.sessionLoadFailed ? 'Connection unavailable · reload to retry' :
         !CornerSync.sessionReady ? 'Checking sign-in…' :

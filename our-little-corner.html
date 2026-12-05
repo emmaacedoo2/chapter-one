@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="account.css?v=account-modal">
 </head>
 <body>
   <header class="site-header">
@@ -31,7 +32,7 @@
       <a href="our-little-corner.html" aria-current="page">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js" defer></script>
+  <script src="navigation.js?v=account-modal" defer></script>
   <div class="site-background" aria-hidden="true"></div>
   <main class="corner-page">
 
@@ -114,8 +115,6 @@
       <summary><strong>Settings</strong><span id="corner-connection" role="status">Local only · Progress stays in this browser.</span></summary>
       <div class="corner-settings-body">
       <p>Local mode saves progress here. Connected mode uses your signed-in account to share supported activity.</p>
-      <form id="corner-login" class="corner-inline" hidden><label>Email <input type="email" autocomplete="username" required></label><label>Password <input type="password" autocomplete="current-password" required></label><button class="secondary">Sign in</button></form>
-      <button id="corner-logout" class="secondary" type="button" hidden>Sign out</button>
       <details id="corner-imports"><summary>Import private content on this device</summary>
         <form id="corner-import" class="corner-inline"><label>Choose photos, letters, captions or a video <input type="file" multiple accept="image/*,video/mp4,.json"></label><button class="secondary">Import</button></form>
         <p>Files stay in this browser. For the eight letters in shared mode, use the <a href="travels-setup.md#batch-import-the-eight-private-letters">private Supabase import</a>.</p>
@@ -124,8 +123,8 @@
     </details>
     <p id="status" class="status" role="status"></p>
   </main>
-  <script src="our-travels-storage.js" defer></script>
-  <script src="corner-storage.js" defer></script>
+  <script src="our-travels-storage.js?v=chapter-account" defer></script>
+  <script src="corner-storage.js?v=chapter-account" defer></script>
   <script src="corner-hunt.js?v=spider-hunt-8" defer></script>
   <script src="our-little-corner.js?v=anniversary-video" defer></script>
   <script src="365-days.js" defer></script>

@@ -6,35 +6,248 @@ function setMenuOpen(open) {
   menuButton.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
 }
 
-menuButton.addEventListener('click', () => {
+menuButton?.addEventListener('click', () => {
   setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true');
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+  if (!event.defaultPrevented && event.key === 'Escape' && menuButton?.getAttribute('aria-expanded') === 'true') {
     setMenuOpen(false);
     menuButton.focus();
   }
 });
 
-siteMenu.addEventListener('click', (event) => {
-  if (event.target.closest('a')) setMenuOpen(false);
+siteMenu?.addEventListener('click', (event) => {
+  if (event.target.closest('a') && !event.target.closest('.chapter-account-menu')) setMenuOpen(false);
 });
 
-if (document.querySelector('[data-spider-hunt]') && !document.querySelector('script[src="corner-hunt.js"]')) {
-  const loadHuntScript = src => new Promise((resolve, reject) => {
+function loadSiteScript(src) {
+  return new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = src;
     script.onload = resolve;
     script.onerror = reject;
     document.body.append(script);
   });
-  document.addEventListener('DOMContentLoaded', async () => {
-    try {
-      if (typeof TravelBackend === 'undefined') await loadHuntScript('our-travels-storage.js');
-      await loadHuntScript('corner-storage.js');
-      await loadHuntScript('corner-hunt.js?v=spider-hunt-8');
-      void CornerSync.init({ huntOnly: true });
-    } catch (error) { console.error('Could not load the spider hunt.', error); }
-  });
 }
+
+function mountChapterAccount() {
+  const menu = siteMenu || document.querySelector('.top');
+  const controls = document.createElement('div');
+  controls.className = 'chapter-account-menu';
+  controls.innerHTML = `
+    <a class="chapter-sign-in" href="#chapter-sign-in" aria-haspopup="dialog">Sign in</a>
+    <details hidden>
+      <summary>Account</summary>
+      <div class="chapter-account-actions">
+        <button type="button" data-sign-out>Sign out</button>
+        <button type="button" data-switch>Switch account</button>
+      </div>
+    </details>
+    <span class="chapter-menu-status" role="status"></span>`;
+  menu.append(controls);
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'chapter-sign-in';
+  dialog.className = 'chapter-login-dialog';
+  dialog.setAttribute('aria-labelledby', 'chapter-login-title');
+  dialog.innerHTML = `
+    <button class="chapter-login-close" type="button" aria-label="Close sign-in">×</button>
+    <h2 id="chapter-login-title">Sign in</h2>
+    <div class="chapter-profiles" aria-label="Choose your profile" role="group">
+      <button type="button" data-chapter-profile="Dom" aria-pressed="false" autofocus>Dom</button>
+      <button type="button" data-chapter-profile="Emma" aria-pressed="false">Emma</button>
+    </div>
+    <form class="chapter-login" hidden>
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="chapter-account-status" role="status"></p>`;
+  document.body.append(dialog);
+
+  const accountLink = controls.querySelector('a');
+  const dropdown = controls.querySelector('details');
+  const accountName = dropdown.querySelector('summary');
+  const signOut = dropdown.querySelector('[data-sign-out]');
+  const switchAccount = dropdown.querySelector('[data-switch]');
+  const menuStatus = controls.querySelector('[role="status"]');
+  const closeButton = dialog.querySelector('.chapter-login-close');
+  const form = dialog.querySelector('form');
+  const status = dialog.querySelector('[role="status"]');
+  const profileButtons = [...dialog.querySelectorAll('[data-chapter-profile]')];
+  let selected;
+  let generation = 0;
+  let accountId;
+  let submitting = false;
+  let connectionFailed = false;
+
+  function clearSelection() {
+    selected = null;
+    form.reset();
+    form.hidden = true;
+    profileButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+  }
+
+  function updateDialogStatus() {
+    status.textContent = connectionFailed ? 'Sign-in is temporarily unavailable. Reload the page to try again.' :
+      accountId === undefined ? 'Checking your session…' : 'Choose your profile to sign in.';
+    profileButtons.forEach(button => { button.disabled = connectionFailed || accountId === undefined; });
+  }
+
+  function openDialog() {
+    if (dialog.open) return;
+    clearSelection();
+    updateDialogStatus();
+    dialog.showModal();
+  }
+
+  accountLink.addEventListener('click', event => {
+    event.preventDefault();
+    openDialog();
+  });
+  closeButton.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => {
+    if (submitting) event.preventDefault();
+  });
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') event.stopPropagation();
+  });
+  dialog.addEventListener('close', () => {
+    clearSelection();
+    if (dropdown.hidden) accountLink.focus();
+    else accountName.focus();
+  });
+  controls.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !dropdown.open) return;
+    event.preventDefault();
+    dropdown.open = false;
+    accountName.focus();
+  });
+  document.addEventListener('click', event => {
+    if (dropdown.open && !controls.contains(event.target)) dropdown.open = false;
+  });
+  controls.addEventListener('focusout', event => {
+    if (event.relatedTarget && !controls.contains(event.relatedTarget)) dropdown.open = false;
+  });
+
+  for (const button of profileButtons) {
+    button.addEventListener('click', () => {
+      clearSelection();
+      selected = button.dataset.chapterProfile;
+      button.setAttribute('aria-pressed', 'true');
+      form.hidden = false;
+      status.textContent = 'Sign in as ' + selected + '.';
+      form.elements.email.focus();
+    });
+  }
+
+  async function connect(backend) {
+    const client = await backend.getClient();
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!selected || accountId !== null || submitting) return;
+      const revision = generation;
+      const fields = [...form.elements, ...profileButtons, closeButton];
+      submitting = true;
+      fields.forEach(field => { field.disabled = true; });
+      status.textContent = 'Signing in…';
+      try {
+        const result = await backend.signInProfile(selected, form.elements.email.value.trim(), form.elements.password.value);
+        if (revision !== generation) return;
+        if (result === 'credentials') status.textContent = 'Check your email and password and try again.';
+        if (result === 'profile') status.textContent = 'These credentials do not match the selected Chapter One profile.';
+      } catch {
+        if (revision === generation) status.textContent = 'Sign-in is temporarily unavailable. Please try again.';
+      } finally {
+        submitting = false;
+        form.elements.password.value = '';
+        fields.forEach(field => { field.disabled = false; });
+      }
+    });
+
+    async function leave(switching) {
+      signOut.disabled = switchAccount.disabled = true;
+      menuStatus.textContent = '';
+      try {
+        const { error } = await client.auth.signOut({ scope: 'local' });
+        if (error) throw error;
+        accountLink.focus();
+        if (switching) openDialog();
+      } catch {
+        menuStatus.textContent = 'Could not sign out. Please try again.';
+      } finally {
+        signOut.disabled = switchAccount.disabled = false;
+      }
+    }
+    signOut.addEventListener('click', () => void leave(false));
+    switchAccount.addEventListener('click', () => void leave(true));
+
+    client.auth.onAuthStateChange((event, session) => {
+      if (!['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(event)) return;
+      const id = session?.user?.id || null;
+      if (id === accountId) return;
+      accountId = id;
+      const revision = ++generation;
+      clearSelection();
+      dropdown.open = false;
+      accountName.textContent = 'Account';
+      accountLink.hidden = Boolean(id);
+      dropdown.hidden = !id;
+      menuStatus.textContent = '';
+      if (id && dialog.open) dialog.close();
+      if (!id) {
+        if (dialog.open) {
+          updateDialogStatus();
+          profileButtons[0].focus();
+        }
+        return;
+      }
+
+      setTimeout(async () => {
+        if (revision !== generation) return;
+        try {
+          const profile = await backend.profile(client, id);
+          if (revision !== generation) return;
+          const name = profile?.display_name;
+          if (name !== 'Dom' && name !== 'Emma') throw new Error('Profile unavailable');
+          accountName.textContent = name;
+        } catch {
+          if (revision === generation) menuStatus.textContent = 'Chapter One profile unavailable.';
+        }
+      }, 0);
+    });
+  }
+
+  return {
+    connect,
+    unavailable() {
+      connectionFailed = true;
+      if (dialog.open) updateDialogStatus();
+    }
+  };
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const account = mountChapterAccount();
+  try {
+    if (typeof TravelBackend === 'undefined') await loadSiteScript('our-travels-storage.js?v=chapter-account');
+    void account.connect(TravelBackend).catch(account.unavailable);
+    if (document.querySelector('[data-spider-hunt]') && !document.querySelector('script[src^="corner-hunt.js"]')) {
+      await loadSiteScript('corner-storage.js?v=chapter-account');
+      await loadSiteScript('corner-hunt.js?v=spider-hunt-8');
+      void CornerSync.init({ huntOnly: true });
+    }
+  } catch {
+    if (typeof TravelBackend === 'undefined') account.unavailable();
+  }
+});
+
+// A history snapshot can contain private data from the previous session.
+window.addEventListener('pagehide', event => {
+  if (event.persisted) document.documentElement.style.visibility = 'hidden';
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});

@@ -98,27 +98,8 @@ const CornerSync = {
       this.emit();
       return;
     }
-    const login = document.getElementById('corner-login');
-    const logout = document.getElementById('corner-logout');
     try {
       this.client = await TravelBackend.getClient();
-      if (login && logout) {
-        login.addEventListener('submit', async event => {
-          event.preventDefault();
-          const [email, password, button] = login.elements;
-          button.disabled = true;
-          try {
-            const { error } = await this.client.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
-            if (error) throw error;
-            login.reset();
-          } catch { this.status('Sign-in failed. Check your email and password.'); }
-          finally { button.disabled = false; }
-        });
-        logout.addEventListener('click', async () => {
-          const { error } = await this.client.auth.signOut({ scope: 'local' });
-          if (error) this.status('Sign-out failed. Try again.');
-        });
-      }
       this.client.auth.onAuthStateChange((event, session) => {
         if (!['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(event)) return;
         const id = session?.user?.id || null;
@@ -129,8 +110,6 @@ const CornerSync = {
         this.identity = null;
         this.rows = [];
         this.signature = '';
-        if (login) login.hidden = Boolean(id);
-        if (logout) logout.hidden = !id;
         this.emit();
         setTimeout(async () => {
           if (generation !== this.generation) return;

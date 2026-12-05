@@ -863,10 +863,6 @@ const CalendarApp = {
   // Navigation & Events Binding
   // --------------------------------------------------------------------------
   bindEvents() {
-    document.getElementById('calendar-sign-out').addEventListener('click', async () => {
-      const { error } = await CornerSync.client.auth.signOut({ scope: 'local' });
-      if (error) document.getElementById('calendar-action-result').textContent = 'Could not sign out. Try again.';
-    });
     document.getElementById('calendar-import-button').addEventListener('click', () => void this.importLegacy());
 
     // Prev / Next month

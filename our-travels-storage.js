@@ -2,10 +2,39 @@
 const TravelBackend = {
   url: 'https://yeyrfmpsjlelgsuabwqj.supabase.co',
   publishableKey: 'sb_publishable_TMv7kRqXofdn-PnGghcfLQ_vNcUe6I2',
+  async createClient(options) {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm');
+    return createClient(this.url, this.publishableKey, options);
+  },
+
   getClient() {
-    return this.clientPromise ??= import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm')
-      .then(({ createClient }) => createClient(this.url, this.publishableKey))
+    return this.clientPromise ??= this.createClient()
       .catch(error => { this.clientPromise = null; throw error; });
+  },
+
+  async profile(client, userId) {
+    const { data, error } = await client.from('corner_profiles')
+      .select('user_id, display_name').eq('user_id', userId).maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
+  async signInProfile(name, email, password) {
+    // Check the selected profile before publishing a session to this tab or any other tab.
+    const candidate = await this.createClient({ auth: {
+      persistSession: false, autoRefreshToken: false, detectSessionInUrl: false,
+      storageKey: 'chapter-one-sign-in-candidate-' + crypto.randomUUID()
+    } });
+    const { data, error } = await candidate.auth.signInWithPassword({ email, password });
+    if (error || !data.session || !data.user) return 'credentials';
+    const profile = await this.profile(candidate, data.user.id);
+    if (!profile || profile.display_name !== name) return 'profile';
+    const client = await this.getClient();
+    const { error: sessionError } = await client.auth.setSession({
+      access_token: data.session.access_token, refresh_token: data.session.refresh_token
+    });
+    if (sessionError) throw sessionError;
+    return 'success';
   }
 };
 
@@ -18,36 +47,13 @@ const TravelStorage = {
     this.app = app;
     if (!TravelBackend.url || !TravelBackend.publishableKey) return;
     this.status = document.getElementById('travel-storage-status');
-    this.form = document.getElementById('travel-sign-in');
     this.importButton = document.getElementById('travel-import');
-    this.signOut = document.getElementById('travel-sign-out');
     try {
       this.client = await TravelBackend.getClient();
-      this.form.addEventListener('submit', async event => {
-        event.preventDefault();
-        const button = this.form.querySelector('button');
-        button.disabled = true;
-        try {
-          const { error } = await this.client.auth.signInWithPassword({
-            email: document.getElementById('travel-email').value.trim(),
-            password: document.getElementById('travel-password').value
-          });
-          if (error) this.status.textContent = 'Sign-in failed. Check your email and password.';
-          else this.form.reset();
-        } catch {
-          this.status.textContent = 'Sign-in is temporarily unavailable.';
-        } finally {
-          button.disabled = false;
-        }
-      });
-      this.signOut.addEventListener('click', async () => {
-        const { error } = await this.client.auth.signOut();
-        if (error) this.status.textContent = 'Sign-out failed. Try again.';
-      });
       this.importButton.addEventListener('click', () => void this.importLocal());
       this.client.auth.onAuthStateChange((event, session) => {
         if (['INITIAL_SESSION', 'SIGNED_OUT', 'SIGNED_IN'].includes(event)) {
-          setTimeout(() => void this.connect(session?.user?.id), 0);
+          void this.connect(session?.user?.id);
         }
       });
       setInterval(() => { if (!document.hidden) void this.refresh(); }, 12000);
@@ -71,12 +77,12 @@ const TravelStorage = {
     }
     this.userId = userId;
     this.importButton.hidden = true;
-    this.form.hidden = Boolean(userId);
-    this.signOut.hidden = !userId;
     this.status.textContent = userId ? 'Connecting to the shared journal…' : 'Local only · Sign in to open the shared journal.';
     if (!userId) return;
 
     try {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      if (generation !== this.generation) return;
       const { data, error } = await this.client.from('travel_members').select('user_id').eq('user_id', userId).maybeSingle();
       if (error || !data) throw new Error('Travel journal access unavailable');
       const rows = await this.read();

@@ -1,0 +1,111 @@
+.chapter-account-menu { position: relative; color: var(--text-main, #651c30); }
+.chapter-account-menu [hidden], .chapter-login-dialog [hidden] { display: none; }
+.chapter-account-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0;
+  border-bottom: 2px solid transparent;
+  font: 600 0.7rem var(--font-display, system-ui);
+  cursor: pointer;
+  list-style: none;
+}
+.chapter-account-menu summary::-webkit-details-marker { display: none; }
+.chapter-account-menu summary::after {
+  content: "";
+  width: 0.35em;
+  height: 0.35em;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  transform: translateY(-25%) rotate(45deg);
+}
+.chapter-account-menu summary:hover, .chapter-account-menu details[open] summary {
+  color: var(--accent-red, #651c30);
+  border-bottom-color: currentColor;
+}
+.chapter-account-actions {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  min-width: max-content;
+  padding: 0.25rem;
+  border: 1px solid #d7b4b8;
+  border-radius: 0.55rem;
+  background: #fff8ef;
+  box-shadow: 0 6px 18px #651c3020;
+}
+.chapter-account-actions button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #651c30;
+  font: 600 0.85rem var(--font-display, system-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.chapter-account-actions button:hover { background: #f5e5e5; }
+.chapter-menu-status { display: block; max-width: 11rem; font-size: 0.75rem; }
+.chapter-menu-status:empty { display: none; }
+
+.chapter-login-dialog {
+  box-sizing: border-box;
+  width: min(23rem, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid #d7b4b8;
+  border-radius: 1rem;
+  background: #fff8ef;
+  color: #651c30;
+  font: 1rem var(--font-display, system-ui);
+}
+.chapter-login-dialog::backdrop { background: #2910189c; }
+.chapter-login-dialog h2 { margin: 0 0 0.8rem; font: 700 1.45rem Georgia, serif; }
+.chapter-login-dialog button {
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #9b5564;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: inherit;
+  font: 600 0.9rem var(--font-display, system-ui);
+  cursor: pointer;
+}
+.chapter-login-dialog button[aria-pressed="true"], .chapter-login button { background: #651c30; color: #fff8ef; }
+.chapter-login-dialog .chapter-login-close {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  min-width: 44px;
+  border: 0;
+  font-size: 1.35rem;
+}
+.chapter-profiles { display: flex; gap: 0.5rem; }
+.chapter-profiles button { flex: 1; }
+.chapter-login { display: grid; gap: 0.7rem; margin-top: 0.75rem; }
+.chapter-login label { display: grid; gap: 0.2rem; font-size: 0.85rem; }
+.chapter-login input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem;
+  border: 1px solid #bd929b;
+  border-radius: 0.4rem;
+  background: #fffefa;
+  color: #351522;
+  font-size: 16px;
+}
+.chapter-account-status { margin: 0.6rem 0 0; font-size: 0.85rem; }
+.chapter-account-menu :focus-visible, .chapter-login-dialog :focus-visible {
+  outline: 2px solid #8b1e2d;
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  .site-menu .chapter-account-menu summary { min-height: 44px; padding: 0.65rem 0.25rem; font-size: 0.9rem; }
+  .site-menu .chapter-account-actions { position: static; width: max-content; box-shadow: none; }
+}

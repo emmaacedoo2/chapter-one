@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="account.css?v=account-modal">
 </head>
 <body>
   <header class="site-header">
@@ -26,9 +27,9 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js" defer></script>
-  <script src="our-travels-storage.js?v=spider-visibility-3" defer></script>
-  <script src="corner-storage.js?v=spider-visibility-3" defer></script>
+  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="our-travels-storage.js?v=chapter-account" defer></script>
+  <script src="corner-storage.js?v=chapter-account" defer></script>
   <script src="corner-hunt.js?v=spider-hunt-8" data-hunt-session defer></script>
   <div class="site-background" aria-hidden="true"></div>
 
@@ -64,8 +65,6 @@
         <span id="calendar-sync-message">Checking sign-in…</span>
       </div>
       <div class="calendar-account-actions">
-        <a class="btn-calendar-secondary" id="calendar-sign-in" href="our-little-corner.html">Sign in at Our Little Corner</a>
-        <button type="button" class="btn-calendar-secondary" id="calendar-sign-out" hidden>Sign out</button>
         <button type="button" class="btn-calendar-primary" id="btn-open-add-plan" disabled>+ add a little plan</button>
       </div>
     </section>
@@ -215,8 +214,8 @@
     </form>
   </dialog>
 
-  <script src="calendar-storage.js" defer></script>
-  <script src="our-calendar.js?v=shared-calendar" defer></script>
+  <script src="calendar-storage.js?v=account-modal" defer></script>
+  <script src="our-calendar.js?v=chapter-account" defer></script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>
