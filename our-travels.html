@@ -28,7 +28,7 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
   <script src="our-travels-storage.js?v=chapter-account" defer></script>
   <script src="corner-storage.js?v=chapter-account" defer></script>
   <script src="corner-hunt.js?v=spider-hunt-8" data-hunt-session defer></script>
@@ -131,7 +131,9 @@
 
     <section class="travel-storage" aria-label="Travel journal storage">
       <p id="travel-storage-status" role="status">Local only · Changes are saved in this browser.</p>
-      <button type="button" class="travel-secondary-button" id="travel-import" hidden>Import changes from this browser</button>
+      <div data-migration-tools hidden>
+        <button type="button" class="travel-secondary-button" id="travel-import" hidden>Import changes from this browser</button>
+      </div>
     </section>
   </main>
 

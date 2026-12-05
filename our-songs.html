@@ -28,7 +28,7 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
 
   <!-- Light Comic Collage Background with Soft Overlay -->
   <div class="site-background" aria-hidden="true"></div>
@@ -87,6 +87,10 @@
     <section id="section-playlist" class="music-section-card">
       <span class="section-badge-tag">Shared Beats · 1st🖤</span>
       <h2 class="section-heading">our playlist ♡</h2>
+      <p id="songs-sync" role="status">Checking sign-in…</p>
+      <div data-migration-tools hidden>
+        <button id="songs-import" type="button" hidden>Copy browser saves</button>
+      </div>
       <p class="section-intro-text">
         all the songs that somehow became a little part of us.
       </p>
@@ -303,9 +307,11 @@
     </form>
   </dialog>
 
-  <script src="our-songs.js" defer></script>
+  <script src="our-travels-storage.js?v=chapter-account" defer></script>
+  <script src="feature-sync.js" defer></script>
+  <script src="our-songs.js?v=shared-sync" defer></script>
   <script src="songs-questions.js" defer></script>
-  <script src="songs-battle.js" defer></script>
+  <script src="songs-battle.js?v=shared-sync" defer></script>
   <script src="songs-events.js" defer></script>
   <script src="songs-concerts.js" defer></script>
 

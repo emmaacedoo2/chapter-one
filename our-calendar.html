@@ -27,7 +27,7 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
   <script src="our-travels-storage.js?v=chapter-account" defer></script>
   <script src="corner-storage.js?v=chapter-account" defer></script>
   <script src="corner-hunt.js?v=spider-hunt-8" data-hunt-session defer></script>
@@ -125,14 +125,16 @@
         </section>
       </aside>
     </div>
-    <details id="calendar-legacy" class="calendar-legacy" hidden>
-      <summary>Import legacy plans</summary>
-      <p>Copy plans saved in this browser or add a private JSON backup. Only Emma and Dom can see imported plans.</p>
-      <label for="calendar-import-file">Backup file (optional)</label>
-      <input id="calendar-import-file" type="file" accept=".json,application/json">
-      <button id="calendar-import-button" type="button" class="btn-calendar-secondary">Import plans</button>
-      <p id="calendar-import-result" role="status"></p>
-    </details>
+    <div data-migration-tools hidden>
+      <details id="calendar-legacy" class="calendar-legacy" hidden>
+        <summary>Import legacy plans</summary>
+        <p>Copy plans saved in this browser or add a private JSON backup. Only Emma and Dom can see imported plans.</p>
+        <label for="calendar-import-file">Backup file (optional)</label>
+        <input id="calendar-import-file" type="file" accept=".json,application/json">
+        <button id="calendar-import-button" type="button" class="btn-calendar-secondary">Import plans</button>
+        <p id="calendar-import-result" role="status"></p>
+      </details>
+    </div>
   </main>
 
   <div id="monthiversary-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="monthiversary-title">

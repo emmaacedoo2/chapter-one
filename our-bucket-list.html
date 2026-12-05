@@ -27,7 +27,7 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
   <div class="site-background" aria-hidden="true"></div>
 
   <div class="corner-web corner-web-left" aria-hidden="true">
@@ -98,6 +98,10 @@
         </form>
       </details>
 
+      <p class="bucket-feedback" id="bucket-sync" role="status">Checking sign-in…</p>
+      <div data-migration-tools hidden>
+        <button class="bucket-secondary" id="bucket-import" type="button" hidden>Copy browser saves</button>
+      </div>
       <p class="bucket-feedback" id="bucket-feedback" role="status"></p>
       <ul class="bucket-list" id="bucket-list"></ul>
       <p class="bucket-empty" id="bucket-empty">Add an adventure to start your list.</p>
@@ -131,7 +135,9 @@
   </main>
 
   <script src="our-bucket-ideas.js" defer></script>
-  <script src="our-bucket-list.js" defer></script>
+  <script src="our-travels-storage.js?v=chapter-account" defer></script>
+  <script src="feature-sync.js" defer></script>
+  <script src="our-bucket-list.js?v=shared-sync" defer></script>
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>
 </html>

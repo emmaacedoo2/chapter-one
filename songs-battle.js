@@ -33,17 +33,30 @@
   const statsKey = prefix + 'battle_v1';
   const customKey = prefix + 'questions_v1';
   const seenKey = prefix + 'seen_v1';
-  let stats = read(statsKey, null);
-  if (!stats) {
+  function legacyStats() {
+    const stats = read(statsKey, null);
+    if (stats && typeof stats === 'object' && Array.isArray(stats.history)) {
+      return { ...blank(), ...stats };
+    }
     const old = read('chapter_one_battle_stats', {});
-    stats = { ...blank(), domWins: old.domWins || 0, emmaWins: old.emmaWins || 0, ties: old.ties || 0 };
-    stats.total = stats.domWins + stats.emmaWins + stats.ties;
+    const result = { ...blank(), domWins: old.domWins || 0, emmaWins: old.emmaWins || 0, ties: old.ties || 0 };
+    result.total = result.domWins + result.emmaWins + result.ties;
+    return result;
   }
-  const custom = read(customKey, []);
-  let seen = read(seenKey, []);
+  MusicApp.legacyBattle = () => ({
+    ...legacyStats(), questions: read(customKey, []), seen: read(seenKey, [])
+  });
+  MusicApp.hasLegacyBattle = () => {
+    const data = MusicApp.legacyBattle();
+    return Boolean(data.total || data.questions.length || data.seen.length);
+  };
+  let stats = blank();
+  let custom = [];
+  let seen = [];
   let mode = 'song';
   let game, audio;
-  sound.checked = read(prefix + 'sound_v1', false);
+  let pendingRound;
+  const soundKey = () => prefix + 'sound_v1' + (MusicApp.sync?.account ? ':' + MusicApp.sync.account : '');
 
   function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -124,6 +137,15 @@
     find('dashboard-title').focus();
   }
   function start(settings) {
+    if (!['guest', 'ready'].includes(MusicApp.sync?.mode)) {
+      find('storage').textContent = 'Wait for sign-in and sync before starting.';
+      return;
+    }
+    if (pendingRound) {
+      find('storage').replaceChildren(document.createTextNode('Save the previous round first. '),
+        button('Retry save', () => void saveRound()));
+      return;
+    }
     const questions = choose(settings);
     if (!questions.length || questions.length !== settings.length) return;
     unlockSound();
@@ -150,7 +172,7 @@
     game.phase = 'answer';
     const { question } = game;
     seen = [...seen.filter(id => id !== question.id), question.id];
-    save(seenKey, seen);
+    if (MusicApp.sync.mode === 'guest') save(seenKey, seen);
     find('question').textContent = question.question;
     for (const value of shuffle([question.answer, ...question.incorrect])) {
       const choice = button(value, () => answer(value, choice), 'music-answer');
@@ -212,24 +234,52 @@
     next.focus();
     tone(correct);
   }
+  function record(stats, round) {
+    const { scores, best, winner } = round;
+    if (winner === 'tie') stats.ties++;
+    if (winner === 'dom') stats.domWins++;
+    if (winner === 'emma') stats.emmaWins++;
+    const names = scores.length === 2 ? ['Dom', 'Emma'] : ['Solo'];
+    names.forEach((name, index) => {
+      stats.high[name] = Math.max(stats.high[name] || 0, scores[index]);
+      stats.streak[name] = Math.max(stats.streak[name] || 0, best[index]);
+    });
+    stats.total++;
+    stats.history.push(round);
+  }
+
+  async function saveRound() {
+    const pending = pendingRound;
+    if (!pending) return;
+    if (await MusicApp.sync.save('music-round', pending.id, pending.round, null)) {
+      if (pendingRound === pending) pendingRound = undefined;
+      return;
+    }
+    if (pendingRound !== pending) return;
+    if (MusicApp.sync.row('music-round', pending.id)) {
+      pendingRound = undefined;
+      return;
+    }
+    find('storage').replaceChildren(document.createTextNode('Round could not be saved. '),
+      button('Retry save', () => void saveRound()));
+  }
+
   function results() {
     game.phase = 'finished';
     const { scores, best, settings } = game;
     const [dom, emma] = scores;
     const winner = !settings.duo ? 'solo' : dom === emma ? 'tie' : dom > emma ? 'dom' : 'emma';
     const titles = { solo: 'Round complete', tie: 'It’s a tie ♡', dom: 'Dom wins!', emma: 'Emma wins!' };
-    if (winner === 'tie') stats.ties++;
-    if (winner === 'dom') stats.domWins++;
-    if (winner === 'emma') stats.emmaWins++;
     const names = settings.duo ? ['Dom', 'Emma'] : ['Solo'];
-    names.forEach((name, index) => {
-      stats.high[name] = Math.max(stats.high[name] || 0, scores[index]);
-      stats.streak[name] = Math.max(stats.streak[name] || 0, best[index]);
-    });
-    stats.total++;
-    stats.history.push({ date: new Date().toISOString(), mode: settings.mode,
-      length: settings.length, scores, result: titles[winner] });
-    save(statsKey, stats);
+    const round = { date: new Date().toISOString(), mode: settings.mode, length: settings.length,
+      scores, best, winner, questions: game.questions.map(question => question.id), result: titles[winner] };
+    if (MusicApp.sync.mode === 'guest') {
+      record(stats, round);
+      save(statsKey, stats);
+    } else {
+      pendingRound = { id: crypto.randomUUID(), round };
+      void saveRound();
+    }
     play.hidden = true;
     finish.hidden = false;
     finish.dataset.winner = winner;
@@ -251,7 +301,7 @@
   });
   form.addEventListener('submit', event => { event.preventDefault(); start(config()); });
   sound.addEventListener('change', () => {
-    save(prefix + 'sound_v1', sound.checked);
+    save(soundKey(), sound.checked);
     unlockSound();
   });
   next.addEventListener('click', () => {
@@ -267,6 +317,34 @@
     if (game?.phase === 'finished') start(game.settings);
   });
   find('menu').addEventListener('click', dashboard);
+  MusicApp.updateBattle = (state, switched) => {
+    if (state === 'guest') {
+      stats = legacyStats();
+      custom = read(customKey, []);
+      seen = read(seenKey, []);
+    } else {
+      const legacy = MusicApp.sync.row('music-battle', 'legacy')?.payload;
+      stats = { ...blank(), ...structuredClone(legacy ?? {}) };
+      custom = Array.isArray(legacy?.questions) ? legacy.questions : [];
+      if (switched) seen = [];
+      const rounds = MusicApp.sync.list('music-round').map(row => row.payload)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      for (const round of rounds) record(stats, round);
+      seen = [...new Set([...(legacy?.seen ?? []), ...rounds.flatMap(round => round.questions ?? []), ...seen])];
+    }
+    if (switched) {
+      pendingRound = undefined;
+      game = undefined;
+      setup.hidden = false;
+      play.hidden = finish.hidden = true;
+      answers.replaceChildren();
+      find('history').replaceChildren();
+      find('storage').textContent = '';
+    }
+    sound.checked = read(soundKey(), false);
+    board();
+    records();
+  };
   board();
   records();
 })();

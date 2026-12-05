@@ -165,64 +165,90 @@ const MusicApp = {
     this.initPlaylistSection();
     this.initRemindSongs();
     this.initVinylRecords();
+    let generation;
+    document.getElementById('songs-import').addEventListener('click', async () => {
+      const generation = this.sync.generation;
+      const items = [];
+      const playlist = this.browserPlaylist();
+      if (playlist && playlist !== this.defaultPlaylistUrl) {
+        items.push({ kind: 'songs-playlist', id: 'playlist', payload: playlist });
+      }
+      for (const song of this.browserSongs()) {
+        if (!song.artist || !song.message ||
+            this.initialRemindSongs.some(initial => this.sameRemindSong(initial, song))) continue;
+        const payload = { ...song, spotifyTrackId: this.remindTrackId(song) };
+        items.push({ kind: 'song-memory', id: await this.songKey(song), payload });
+      }
+      const battle = this.legacyBattle?.();
+      if (battle && (battle.total || battle.questions?.length || battle.seen?.length)) items.push({ kind: 'music-battle', id: 'legacy', payload: battle });
+      if (generation === this.sync.generation) void this.sync.import(items);
+    });
+    this.sync = createFeatureSync(['songs-playlist', 'song-memory', 'music-battle', 'music-round'],
+      document.getElementById('songs-sync'), mode => {
+        const switched = generation !== this.sync.generation;
+        generation = this.sync.generation;
+        if (switched) {
+          document.getElementById('playlist-modal').classList.add('hidden');
+          document.getElementById('remind-song-modal').close();
+          document.getElementById('song-memory-form').reset();
+          document.getElementById('playlist-url-input').value = '';
+          document.getElementById('song-memory-status').textContent = '';
+        }
+        document.getElementById('songs-import').hidden = mode !== 'ready' ||
+          !(this.browserPlaylist() || this.browserSongs().length || this.hasLegacyBattle?.());
+        const playlist = mode === 'guest' ? this.browserPlaylist() : this.sync.row('songs-playlist', 'playlist')?.payload;
+        this.showPlaylist(playlist || this.defaultPlaylistUrl);
+        this.renderRemindSongs();
+        this.updateBattle?.(mode, switched);
+      });
+    void this.sync.init();
   },
 
   // --------------------------------------------------------------------------
   // 1. Shared Playlist Section
   // --------------------------------------------------------------------------
+  browserPlaylist() {
+    try {
+      const url = localStorage.getItem(this.STORAGE_PLAYLIST_URL);
+      return url === this.previousDefaultPlaylistUrl ? this.defaultPlaylistUrl : this.normalizePlaylistUrl(url);
+    } catch { return null; }
+  },
+
+  showPlaylist(url) {
+    if (this.playlistUrl === url) return;
+    this.playlistUrl = url;
+    this.renderPlaylistEmbed(url);
+    for (const id of ['btn-open-playlist-spotify', 'btn-add-song-spotify']) {
+      document.getElementById(id).href = url;
+    }
+  },
+
   initPlaylistSection() {
-    const storedUrl = localStorage.getItem(this.STORAGE_PLAYLIST_URL);
-    let savedUrl = storedUrl === this.previousDefaultPlaylistUrl
-      ? this.defaultPlaylistUrl
-      : this.normalizePlaylistUrl(storedUrl) || this.defaultPlaylistUrl;
-    if (storedUrl === this.previousDefaultPlaylistUrl) {
-      localStorage.setItem(this.STORAGE_PLAYLIST_URL, this.defaultPlaylistUrl);
-    }
-    this.renderPlaylistEmbed(savedUrl);
-
-    const editBtn = document.getElementById('btn-edit-playlist');
+    this.showPlaylist(this.defaultPlaylistUrl);
     const modal = document.getElementById('playlist-modal');
-    const saveBtn = document.getElementById('btn-save-playlist');
-    const cancelBtn = document.getElementById('btn-cancel-playlist');
     const input = document.getElementById('playlist-url-input');
-    const openSpotifyBtn = document.getElementById('btn-open-playlist-spotify');
-    const addSongSpotifyBtn = document.getElementById('btn-add-song-spotify');
-
-    [openSpotifyBtn, addSongSpotifyBtn].forEach(button => {
-      if (button) button.href = savedUrl;
+    let version;
+    document.getElementById('btn-edit-playlist').addEventListener('click', () => {
+      input.value = this.playlistUrl;
+      version = this.sync.row('songs-playlist', 'playlist')?.version ?? null;
+      modal.classList.remove('hidden');
     });
-
-    if (editBtn && modal) {
-      editBtn.addEventListener('click', () => {
-        if (input) input.value = savedUrl;
-        modal.classList.remove('hidden');
-      });
-    }
-
-    if (cancelBtn && modal) {
-      cancelBtn.addEventListener('click', () => modal.classList.add('hidden'));
-    }
-
-    if (saveBtn && input && modal) {
-      saveBtn.addEventListener('click', () => {
-        const val = this.normalizePlaylistUrl(input.value.trim());
-        if (!val) {
-          input.setCustomValidity('Please enter a valid Spotify playlist link or URI.');
-          input.reportValidity();
-          input.setCustomValidity('');
-          return;
-        }
-        if (val) {
-          savedUrl = val;
-          localStorage.setItem(this.STORAGE_PLAYLIST_URL, val);
-          this.renderPlaylistEmbed(val);
-          [openSpotifyBtn, addSongSpotifyBtn].forEach(button => {
-            if (button) button.href = val;
-          });
-        }
-        modal.classList.add('hidden');
-      });
-    }
+    document.getElementById('btn-cancel-playlist').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('btn-save-playlist').addEventListener('click', async () => {
+      const url = this.normalizePlaylistUrl(input.value.trim());
+      if (!url) {
+        input.setCustomValidity('Please enter a valid Spotify playlist link or URI.');
+        input.reportValidity();
+        input.setCustomValidity('');
+        return;
+      }
+      if (this.sync.mode === 'guest') {
+        try { localStorage.setItem(this.STORAGE_PLAYLIST_URL, url); }
+        catch { document.getElementById('songs-sync').textContent = 'This browser could not save the playlist.'; return; }
+        this.showPlaylist(url);
+      } else if (!await this.sync.save('songs-playlist', 'playlist', url, version)) return;
+      modal.classList.add('hidden');
+    });
   },
 
   normalizePlaylistUrl(value) {
@@ -285,7 +311,7 @@ const MusicApp = {
     const status = document.getElementById('song-memory-status');
     document.getElementById('btn-add-remind-song').addEventListener('click', () => modal.showModal());
     document.getElementById('btn-cancel-remind-song').addEventListener('click', () => modal.close());
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       const song = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
       if (!song.title || !song.artist || !song.message) {
@@ -311,11 +337,21 @@ const MusicApp = {
         return;
       }
       song.id = Date.now();
-      try {
-        localStorage.setItem(this.STORAGE_MEMORY_SONGS, JSON.stringify([...this.savedRemindSongs(), song]));
-      } catch {
-        status.textContent = 'This browser could not save your song.';
-        return;
+      if (this.sync.mode === 'guest') {
+        try {
+          localStorage.setItem(this.STORAGE_MEMORY_SONGS, JSON.stringify([...this.browserSongs(), song]));
+        } catch {
+          status.textContent = 'This browser could not save your song.';
+          return;
+        }
+      } else {
+        const generation = this.sync.generation;
+        const id = await this.songKey(song);
+        if (generation !== this.sync.generation) return;
+        if (!await this.sync.save('song-memory', id, song, null)) {
+          if (generation === this.sync.generation) status.textContent = document.getElementById('songs-sync').textContent;
+          return;
+        }
       }
       form.reset();
       status.textContent = '';
@@ -352,7 +388,20 @@ const MusicApp = {
     return Boolean(leadArtist(first)) && leadArtist(first) === leadArtist(second);
   },
 
+  async songKey(song) {
+    const normalize = value => String(value || '').normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const lead = String(song.artist || '').split(/\bfeat\.?|\bfeaturing\b|\s+&\s+|,\s+/i)[0];
+    const content = new TextEncoder().encode(normalize(song.title) + ':' + normalize(lead));
+    const digest = await crypto.subtle.digest('SHA-256', content);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  },
+
   savedRemindSongs() {
+    if (this.sync?.mode === 'guest') return this.browserSongs();
+    return (this.sync?.list('song-memory') ?? []).map(row => row.payload).sort((a, b) => a.id - b.id);
+  },
+
+  browserSongs() {
     try {
       const stored = JSON.parse(localStorage.getItem(this.STORAGE_MEMORY_SONGS));
       if (Array.isArray(stored)) return stored.filter(song => song && typeof song === 'object' && song.title);

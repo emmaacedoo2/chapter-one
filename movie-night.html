@@ -28,7 +28,7 @@
       <a href="our-little-corner.html">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
   <div class="site-background" aria-hidden="true"></div>
 
   <div class="corner-web corner-web-left" aria-hidden="true">
@@ -89,7 +89,7 @@
       <label class="movie-check"><input id="movie-saved" type="checkbox"> Watchlist only</label>
       <button id="movie-reset" type="button">Reset Filters</button></div>
       <p>Streaming availability is not verified for the US. Check the service before making plans; YouTube Free excludes rentals and purchases.</p>
-      <p>Your watchlist and ratings are saved on this browser and device; they do not automatically sync between Dom and Emma. <span id="movie-storage" role="status"></span></p>
+      <p><span id="movie-storage" role="status">Checking sign-in…</span> <span data-migration-tools hidden><button id="movie-import" type="button" hidden>Copy browser saves</button></span></p>
       <button id="movie-pick" type="button">Pick a Movie for Us ♡</button> <button id="movie-surprise" type="button">Surprise Me</button> <button id="movie-highest" type="button">Highest Rated</button> <button id="movie-watchlist" type="button">My Watchlist</button><div id="movie-pick-result" aria-live="polite"></div>
     </section>
       <p id="movie-count" aria-live="polite"></p><div id="movie-list" class="movie-list"></div>
@@ -98,7 +98,9 @@
   </main>
   <script src="movie-data.js"></script>
   <script src="movie-releases.js"></script>
-  <script src="movie-night.js"></script>
+  <script src="our-travels-storage.js?v=chapter-account" defer></script>
+  <script src="feature-sync.js" defer></script>
+  <script src="movie-night.js?v=shared-sync" defer></script>
 
   <footer class="site-signature"><p>Made with love, by Emma ♡</p><p>For Dom. Always.</p></footer>
 </body>

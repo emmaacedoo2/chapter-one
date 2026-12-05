@@ -32,7 +32,7 @@
       <a href="our-little-corner.html" aria-current="page">Our Little Corner</a>
     </nav>
   </header>
-  <script src="navigation.js?v=account-modal" defer></script>
+  <script src="navigation.js?v=migration-tools" defer></script>
   <div class="site-background" aria-hidden="true"></div>
   <main class="corner-page">
 
@@ -115,10 +115,12 @@
       <summary><strong>Settings</strong><span id="corner-connection" role="status">Local only · Progress stays in this browser.</span></summary>
       <div class="corner-settings-body">
       <p>Local mode saves progress here. Connected mode uses your signed-in account to share supported activity.</p>
-      <details id="corner-imports"><summary>Import private content on this device</summary>
-        <form id="corner-import" class="corner-inline"><label>Choose photos, letters, captions or a video <input type="file" multiple accept="image/*,video/mp4,.json"></label><button class="secondary">Import</button></form>
-        <p>Files stay in this browser. For the eight letters in shared mode, use the <a href="travels-setup.md#batch-import-the-eight-private-letters">private Supabase import</a>.</p>
-      </details>
+      <div data-migration-tools hidden>
+        <details id="corner-imports"><summary>Import private content on this device</summary>
+          <form id="corner-import" class="corner-inline"><label>Choose photos, letters, captions or a video <input type="file" multiple accept="image/*,video/mp4,.json"></label><button class="secondary">Import</button></form>
+          <p>Files stay in this browser. For the eight letters in shared mode, use the <a href="travels-setup.md#batch-import-the-eight-private-letters">private Supabase import</a>.</p>
+        </details>
+      </div>
       </div>
     </details>
     <p id="status" class="status" role="status"></p>

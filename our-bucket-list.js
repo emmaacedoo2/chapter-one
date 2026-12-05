@@ -43,6 +43,9 @@
     titles.map(title => ({ title, category })));
   let filter = 'all';
   let editing;
+  let editVersion;
+  let localExperiences;
+  let hasLocal = false;
   let lineup = [];
   let deck = [];
   let experiences = [];
@@ -57,6 +60,8 @@
     if (canSave) {
       try {
         localStorage.setItem(storageKey, JSON.stringify({ version: storageVersion, experiences, nextId }));
+        hasLocal = true;
+        localExperiences = structuredClone(experiences);
         status.textContent = message;
         return;
       } catch {
@@ -67,7 +72,9 @@
   }
 
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+    const raw = localStorage.getItem(storageKey);
+    const saved = JSON.parse(raw ?? '[]');
+    hasLocal = raw !== null;
     const legacy = Array.isArray(saved);
     const items = legacy ? saved : saved?.experiences;
     if (!Array.isArray(items)) throw new Error('Invalid Bucket List data');
@@ -93,7 +100,6 @@
           experiences.push({ id, title, category, completed: false });
         }
       }
-      save();
     }
   } catch {
     canSave = false;
@@ -101,7 +107,7 @@
   }
 
   function alreadyAdded(title, except) {
-    return experiences.some(item => item !== except && identity(item.title) === identity(title));
+    return experiences.some(item => item.id !== except?.id && identity(item.title) === identity(title));
   }
 
   function updateProgress() {
@@ -155,6 +161,12 @@
       checkbox.setAttribute('aria-label', 'Completed: ' + item.title);
       updateCard(card, item);
       checkbox.addEventListener('change', () => {
+        if (sync.mode !== 'guest') {
+          const completed = checkbox.checked;
+          checkbox.checked = item.completed;
+          void sync.save('bucket', item.id, bucketPayload({ ...item, completed }), item.version ?? null);
+          return;
+        }
         item.completed = checkbox.checked;
         save(item.completed ? 'Adventure completed.' : 'Adventure marked as to do.');
         if (matchesFilter(item)) {
@@ -172,6 +184,11 @@
       edit.addEventListener('click', () => editAdventure(item));
       remove.addEventListener('click', () => {
         if (!confirm('Delete “' + item.title + '”?')) return;
+        if (sync.mode !== 'guest') {
+          if (editing?.id === item.id) closeForm();
+          void sync.save('bucket', item.id, { deleted: true }, item.version ?? null);
+          return;
+        }
         if (editing === item) closeForm();
         experiences = experiences.filter(entry => entry !== item);
         save('Adventure deleted.');
@@ -206,6 +223,7 @@
 
   function editAdventure(item) {
     editing = item;
+    editVersion = item.version ?? null;
     if (![...categoryInput.options].some(option => option.value === item.category)) {
       categoryInput.add(new Option(item.category));
     }
@@ -219,10 +237,15 @@
     titleInput.focus();
   }
 
-  function addAdventure(title, category, status) {
+  async function addAdventure(title, category, status) {
     if (alreadyAdded(title)) return false;
-    experiences.push({ id: personalId(), title, category, completed: false });
-    save('Adventure added.', status);
+    const item = { title, category, completed: false };
+    if (sync.mode === 'guest') {
+      experiences.push({ id: personalId(), ...item });
+      save('Adventure added.', status);
+    } else if (!await sync.save('bucket', crypto.randomUUID(), bucketPayload(item), null)) {
+      return false;
+    }
     syncCategories();
     if (categoryFilter.value && categoryFilter.value !== category) categoryFilter.value = '';
     selectFilter(filter === 'completed' ? 'todo' : filter);
@@ -269,8 +292,8 @@
       button.type = 'button';
       button.textContent = '+';
       button.setAttribute('aria-label', 'Add ' + idea.title);
-      button.addEventListener('click', () => {
-        if (addAdventure(idea.title, idea.category, ideaFeedback)) {
+      button.addEventListener('click', async () => {
+        if (await addAdventure(idea.title, idea.category, ideaFeedback)) {
           renderIdeas();
           const nextButton = ideasList.querySelector('button');
           (nextButton ?? get('form-toggle')).focus();
@@ -293,7 +316,7 @@
     if (!add.open && editing) closeForm();
   });
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     const title = titleInput.value.trim();
     const category = categoryInput.value;
@@ -304,20 +327,73 @@
       titleInput.reportValidity();
       return;
     }
+    const generation = sync.generation;
     if (editing) {
-      Object.assign(editing, { title, category });
-      save('Adventure updated.');
-      syncCategories();
-      render();
-    } else {
-      addAdventure(title, category, feedback);
+      if (sync.mode === 'guest') {
+        Object.assign(editing, { title, category });
+        save('Adventure updated.');
+        syncCategories();
+        render();
+      } else if (!await sync.save('bucket', editing.id, bucketPayload({ ...editing, title, category }), editVersion)) {
+        return;
+      }
+    } else if (!await addAdventure(title, category, feedback)) {
+      return;
     }
+    if (generation !== sync.generation) return;
     closeForm();
     renderIdeas();
     get('form-toggle').focus();
   });
 
+  const bucketPayload = item => ({
+    title: item.title, category: item.category, completed: item.completed === true,
+    identity: identity(item.title)
+  });
+  localExperiences = structuredClone(experiences);
+  const initial = defaults.map(({ id, title, category }) => ({ id, title, category, completed: false }));
+  let displayedGeneration;
+  const sync = createFeatureSync(['bucket'], get('sync'), mode => {
+    if (displayedGeneration !== sync.generation) {
+      displayedGeneration = sync.generation;
+      closeForm();
+      feedback.textContent = ideaFeedback.textContent = '';
+    }
+    get('import').hidden = mode !== 'ready' || !hasLocal;
+    if (mode === 'guest') experiences = structuredClone(localExperiences);
+    else {
+      const all = new Map(initial.map(item => [item.id, item]));
+      for (const { id, payload, version } of sync.list('bucket')) {
+        if (payload.deleted) all.delete(id);
+        else all.set(id, { ...payload, id, version });
+      }
+      experiences = [...all.values()];
+    }
+    syncCategories();
+    render();
+    renderIdeas();
+  });
+
+  get('import').addEventListener('click', () => {
+    const items = [];
+    for (const item of localExperiences) {
+      const seed = initial.find(entry => entry.id === item.id);
+      if (seed && seed.title === item.title && seed.category === item.category && !item.completed) continue;
+      if (!normalize(item.title)) continue;
+      const id = seed ? seed.id : 'legacy:' + normalize(item.title);
+      items.push({ kind: 'bucket', id, payload: bucketPayload(item) });
+    }
+    const missing = initial.filter(seed => !localExperiences.some(item => item.id === seed.id));
+    if (missing.length && confirm('Also copy these browser deletions for built-in adventures? Only untouched shared defaults can be hidden.\n\n' +
+        missing.map(seed => seed.title).join('\n'))) {
+      items.push(...missing.map(seed => ({ kind: 'bucket', id: seed.id, payload: { deleted: true } })));
+    }
+    void sync.import(items);
+  });
+
+  experiences = initial;
   syncCategories();
   render();
   renderIdeas();
+  void sync.init();
 })();

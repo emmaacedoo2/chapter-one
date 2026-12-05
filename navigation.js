@@ -230,6 +230,10 @@ function mountChapterAccount() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // The maintenance URL only reveals the controls. Existing import checks still apply.
+  if (new URLSearchParams(location.search).get('migration') === '1') {
+    document.querySelectorAll('[data-migration-tools]').forEach(section => { section.hidden = false; });
+  }
   const account = mountChapterAccount();
   try {
     if (typeof TravelBackend === 'undefined') await loadSiteScript('our-travels-storage.js?v=chapter-account');
