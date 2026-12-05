@@ -227,3 +227,17 @@
   background: #1e1018;
   box-shadow: 0 .3rem 1.25rem #2b1225a0;
 }
+
+.note-item button.corner-item-action, .coupon button.corner-item-action {
+  min-height: 44px;
+  padding: .25rem .35rem;
+  border: 0;
+  background: transparent;
+  color: #71344a;
+  font: inherit;
+  font-size: .8rem;
+  text-decoration: underline;
+}
+.note-item button.corner-item-action { margin-inline-start: .4rem; }
+.corner-item-action:focus-visible { outline: 2px solid #8b1e2d; outline-offset: 2px; }
+.corner-item-action:disabled { opacity: .55; }

@@ -90,6 +90,23 @@
     return node;
   };
 
+  function couponAction(text, confirmation, args, success, failure) {
+    const control = label('button', text, 'corner-item-action');
+    control.type = 'button';
+    control.addEventListener('click', async () => {
+      if (control.disabled || CornerSync.identity?.id !== args.actor || !confirm(confirmation)) return;
+      const generation = CornerSync.generation;
+      control.disabled = true;
+      const result = await CornerSync.rpc('corner_manage_coupon', args);
+      if (generation !== CornerSync.generation) return;
+      await CornerSync.refresh();
+      if (generation !== CornerSync.generation) return;
+      control.disabled = false;
+      document.getElementById('status').textContent = result ? success : failure;
+    });
+    return control;
+  }
+
   function drawCoupons() {
     const signed = CornerSync.active;
     const gifts = signed
@@ -132,6 +149,17 @@
       });
       card.append(label('span', reusable ? 'REUSABLE TICKET' : 'GOOD FOR ONE', 'extra-kicker'),
         label('h3', title), label('p', description), state, control);
+      if (signed && entry?.owner === CornerSync.identity.id) {
+        card.append(couponAction('Undo redemption', 'Undo your redemption of “' + title + '”?',
+          { actor: entry.owner, action: 'undo-redemption', coupon_id: id,
+            redemption_id: entry.id, redeemed_at: entry.updated_at },
+          'Redemption undone.', 'Could not undo this redemption. It may have already changed.'));
+      }
+      if (fromYou) {
+        card.append(couponAction('Delete coupon', 'Delete “' + title + '” for both of you?',
+          { actor: owner, action: 'delete-coupon', coupon_id: id },
+          'Coupon deleted.', 'Could not delete this coupon. Please try again.'));
+      }
       couponGrid.append(card);
     }
   }

@@ -313,3 +313,109 @@ test('the reward uses native playback only when private signing succeeds', async
   assert.equal(video.playsInline, true);
   assert.ok(!video.autoplay);
 });
+
+test('sent gestures can be deleted, received gestures can be dismissed, and notes stay intact', async () => {
+  const { get, load, run, window } = browser();
+  run(`
+    CornerSync.identity = { id: 'emma', name: 'Emma' };
+    CornerSync.rows = [
+      { kind: 'note', id: 'sent', owner: 'emma', payload: { author: 'Emma', text: 'Send a hug ♡' } },
+      { kind: 'note', id: 'received', owner: 'dom', payload: { author: 'Dom', text: 'Send a kiss ♡', gesture: true } },
+      { kind: 'note', id: 'typed', owner: 'emma', payload: { author: 'Emma', text: 'I miss you ♡', gesture: false } },
+      { kind: 'note', id: 'ordinary', owner: 'dom', payload: { author: 'Dom', text: 'An ordinary note' } }
+    ];
+    globalThis.actions = [];
+    CornerSync.rpc = async (name, args) => {
+      actions.push([name, args.action, args.actor, args.item_id, args.item_owner]);
+      if (args.action === 'delete-gesture') CornerSync.rows[0].payload.gestureRemoved = true;
+      else CornerSync.rows.push({ kind: 'read', owner: 'emma', id: 'gesture-dismissed-dom-received' });
+      return true;
+    };
+    CornerSync.refresh = async () => CornerSync.emit();
+  `);
+  load('our-little-corner.js');
+  const action = (index, name) => get('notes-list').children[index].children.find(node => node.textContent === name);
+  assert.equal(action(2, 'Delete gesture'), undefined);
+  assert.equal(action(3, 'Dismiss'), undefined);
+  await action(0, 'Delete gesture').fire('click');
+  await action(0, 'Dismiss').fire('click');
+  assert.equal(run('JSON.stringify(actions)'), JSON.stringify([
+    ['corner_remove_item', 'delete-gesture', 'emma', 'sent', 'emma'],
+    ['corner_remove_item', 'dismiss-gesture', 'emma', 'received', 'dom']
+  ]));
+  assert.equal(get('notes-list').children.length, 2);
+  assert.match(get('corner-unread').textContent, /1 unread/);
+  run("CornerSync.identity = { id: 'dom', name: 'Dom' };");
+  await window.fire('corner-update');
+  assert.deepEqual(get('notes-list').children.map(item => item.children[1].textContent),
+    ['Send a kiss ♡', 'I miss you ♡', 'An ordinary note']);
+});
+
+test('creators can delete their own custom coupons even after redemption', async () => {
+  const { get, load, run } = browser();
+  run(`
+    document.querySelectorAll = selector => selector === '#chaos-choices button' ? globalThis.choices : [];
+    globalThis.choices = [document.getElementById('test-left'), document.getElementById('test-right')];
+    CornerSync.identity = { id: 'emma', name: 'Emma' };
+    CornerSync.rows = [
+      { kind: 'coupon', id: 'yours', owner: 'emma', payload: { title: 'Yours', reusable: false } },
+      { kind: 'coupon', id: 'gift', owner: 'dom', payload: { title: 'Gift', reusable: false } },
+      { kind: 'coupon', id: 'redeemed', owner: 'emma', payload: { title: 'Redeemed', reusable: true } },
+      { kind: 'redemption', owner: 'dom', payload: { coupon: 'redeemed' }, updated_at: '2026-12-08T12:00:00Z' }
+    ];
+    CornerSync.rpc = async (name, args) => {
+      globalThis.call = [name, args.action, args.actor, args.coupon_id];
+      CornerSync.rows = CornerSync.rows.filter(row => row.id !== args.coupon_id);
+      return true;
+    };
+    CornerSync.refresh = async () => CornerSync.emit();
+  `);
+  load('surprise-games.js');
+  const cards = get('coupon-grid').children;
+  const controls = cards.flatMap(card => card.children.filter(node => node.textContent === 'Delete coupon'));
+  assert.equal(cards.length, 15);
+  assert.equal(controls.length, 2);
+  await controls[1].fire('click');
+  assert.equal(run('JSON.stringify(call)'), JSON.stringify(['corner_manage_coupon', 'delete-coupon', 'emma', 'redeemed']));
+  assert.equal(run("CornerSync.items('redemption').length"), 1);
+  assert.equal(get('coupon-grid').children.length, 14);
+});
+
+test('only the redeemer can undo an original coupon and both account views see it restored', async () => {
+  const { get, load, run, window } = browser();
+  run(`
+    document.querySelectorAll = selector => selector === '#chaos-choices button' ? globalThis.choices : [];
+    globalThis.choices = [document.getElementById('test-left'), document.getElementById('test-right')];
+    CornerSync.identity = { id: 'emma', name: 'Emma' };
+    CornerSync.rows = [
+      { kind: 'redemption', id: '0', owner: 'dom', payload: { coupon: '0' }, updated_at: '2026-12-08T12:00:00Z' }
+    ];
+    globalThis.confirmed = false;
+    confirm = () => confirmed;
+    CornerSync.rpc = async (name, args) => {
+      globalThis.call = [name, args.actor, args.action, args.coupon_id, args.redemption_id, args.redeemed_at];
+      CornerSync.rows = [];
+      return true;
+    };
+    CornerSync.refresh = async () => CornerSync.emit();
+  `);
+  load('surprise-games.js');
+  const card = () => get('coupon-grid').children[0];
+  const option = text => card().children.find(node => node.textContent === text);
+  assert.equal(option('Redeemed').disabled, true);
+  assert.equal(option('Undo redemption'), undefined);
+  run("CornerSync.identity = { id: 'dom', name: 'Dom' };");
+  await window.fire('corner-update');
+  await option('Undo redemption').fire('click');
+  assert.equal(run('typeof call'), 'undefined');
+  run('confirmed = true');
+  await option('Undo redemption').fire('click');
+  assert.equal(run('JSON.stringify(call)'), JSON.stringify([
+    'corner_manage_coupon', 'dom', 'undo-redemption', '0', '0', '2026-12-08T12:00:00Z'
+  ]));
+  assert.equal(option('Redeem ♡').disabled, false);
+  run("CornerSync.identity = { id: 'emma', name: 'Emma' };");
+  await window.fire('corner-update');
+  assert.equal(option('Redeem ♡').disabled, false);
+  assert.equal(get('coupon-grid').children.length, 12);
+});

@@ -48,6 +48,28 @@
   }
   window.addEventListener('hashchange', route);
 
+  const gestureText = new Set(['Send a hug ♡', 'Send a kiss ♡', 'I miss you ♡', 'I need a hug ♡']);
+  const isGesture = note => note.gesture !== false && gestureText.has(note.text);
+  const dismissalId = note => 'gesture-dismissed-' + note.owner + '-' + note.id;
+
+  async function removeGesture(note, control) {
+    const actor = CornerSync.identity?.id;
+    if (!actor) return;
+    const own = note.owner === actor;
+    if (own && !confirm('Delete this sent gesture for both of you?')) return;
+    const generation = CornerSync.generation;
+    control.disabled = true;
+    const result = await CornerSync.rpc('corner_remove_item', {
+      actor, action: own ? 'delete-gesture' : 'dismiss-gesture', item_id: note.id, item_owner: note.owner
+    });
+    if (generation !== CornerSync.generation) return;
+    if (result) await CornerSync.refresh();
+    if (generation !== CornerSync.generation) return;
+    control.disabled = false;
+    status(result ? (own ? 'Gesture deleted.' : 'Gesture dismissed from your inbox.') :
+      'Could not remove the gesture. Please try again.');
+  }
+
   function renderCheckin() {
     $('corner-profiles').hidden = CornerSync.active;
     document.querySelectorAll('[data-profile]').forEach(control => {
@@ -76,14 +98,16 @@
       if (checkin) $('checkin-list').append(node('p', name + ' · ' + checkin.text), node('small', time(checkin.at)));
     }
     const notes = CornerSync.active
-      ? CornerSync.items('note').map(row => ({ ...row.payload, id: row.id }))
+      ? CornerSync.items('note').map(row => ({ ...row.payload, id: row.id, owner: row.owner }))
       : state.notes.map((note, index) => ({ ...note, id: note.id || 'old-' + index }));
     const opened = new Set(CornerSync.active ? CornerSync.mine('read').map(row => row.id) : state.read[profile()] || []);
+    const visible = notes.filter(note => !note.gestureRemoved &&
+      !(CornerSync.active && isGesture(note) && note.owner !== CornerSync.identity.id && opened.has(dismissalId(note))));
     const unread = note => note.author !== profile() && !opened.has(note.id);
-    $('corner-unread').textContent = notes.some(unread) ? '· ' + notes.filter(unread).length + ' unread' : '';
+    $('corner-unread').textContent = visible.some(unread) ? '· ' + visible.filter(unread).length + ' unread' : '';
     $('notes-list').replaceChildren();
-    if (!notes.length) $('notes-list').append(node('p', 'A blank page for your first little note.'));
-    notes.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50).forEach(note => {
+    if (!visible.length) $('notes-list').append(node('p', 'A blank page for your first little note.'));
+    visible.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50).forEach(note => {
       const item = node('article', '', 'note-item');
       if (unread(note)) item.classList.add('unread-note');
       item.append(node('strong', 'From ' + note.author), node('p', note.text), node('small', time(note.at), 'timestamp'));
@@ -91,6 +115,12 @@
         if (CornerSync.active) await CornerSync.put('read', note.id, {});
         else { state.read[profile()] = [...opened, note.id]; save(); renderCheckin(); }
       }));
+      if (CornerSync.active && isGesture(note)) {
+        const action = button(note.owner === CornerSync.identity.id ? 'Delete gesture' : 'Dismiss',
+          () => removeGesture(note, action));
+        action.className = 'corner-item-action';
+        item.append(action);
+      }
       $('notes-list').append(item);
     });
   }
@@ -123,13 +153,13 @@
     $(kind + '-form').addEventListener('submit', async event => {
       event.preventDefault();
       const text = $(kind + '-text').value.trim();
-      if (text && await send(kind, { text })) event.target.reset();
+      if (text && await send(kind, kind === 'note' ? { text, gesture: false } : { text })) event.target.reset();
     });
   }
   document.querySelectorAll('[data-gesture]').forEach(control => control.addEventListener('click', async () => {
     control.disabled = true;
     try {
-      if (await send('note', { text: control.dataset.gesture + ' ♡' })) {
+      if (await send('note', { text: control.dataset.gesture + ' ♡', gesture: true })) {
         control.classList.add('gesture-sent');
         setTimeout(() => control.classList.remove('gesture-sent'), 650);
       }
