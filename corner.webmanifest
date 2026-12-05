@@ -1,9 +1,15 @@
 {
-  "name": "Our Little Corner · Chapter One",
-  "short_name": "Our Corner",
-  "start_url": "./our-little-corner.html",
+  "id": "./index.html",
+  "name": "Chapter One",
+  "short_name": "Chapter One",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbfbf9",
-  "theme_color": "#821d30"
+  "background_color": "#F5E9D7",
+  "theme_color": "#791B30",
+  "icons": [
+    { "src": "images/chapter-one-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "images/chapter-one-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/chapter-one-icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

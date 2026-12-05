@@ -1,0 +1,85 @@
+html:has(.anniversary-welcome[open]) { overflow: hidden; }
+
+.anniversary-welcome {
+  box-sizing: border-box;
+  width: min(29rem, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1.45rem, 5vw, 2.65rem);
+  overflow: auto;
+  isolation: isolate;
+  border: 1px solid #cba4a6;
+  border-radius: 1.15rem;
+  background: #f5e9d7;
+  color: #791b30;
+  text-align: center;
+  font: 1rem/1.5 Georgia, serif;
+}
+.anniversary-welcome::backdrop { background: #291018a6; }
+.anniversary-welcome p { margin: 0; }
+.anniversary-welcome-spider {
+  display: block;
+  width: 3.8rem;
+  height: 2.42rem;
+  margin: 0 auto .55rem;
+  background: url('images/chapter-one-icon-512.png') center -1.58rem / 8rem no-repeat;
+}
+.anniversary-welcome .anniversary-welcome-date {
+  font: 600 .69rem/1.5 var(--font-sans, 'DM Sans', sans-serif);
+  letter-spacing: .18em;
+}
+.anniversary-welcome h2 {
+  max-width: 19rem;
+  margin: .65rem auto .55rem;
+  font: 700 clamp(1.75rem, 6vw, 2.65rem)/1.08 Georgia, serif;
+  text-wrap: balance;
+}
+.anniversary-welcome .anniversary-welcome-tagline { font-style: italic; }
+.anniversary-welcome .anniversary-welcome-message { margin: 1.15rem 0; white-space: pre-line; }
+.anniversary-welcome button {
+  min-height: 44px;
+  padding: .45rem 1.1rem;
+  border: 1px solid #791b30;
+  border-radius: 2rem;
+  background: #791b30;
+  color: #f5e9d7;
+  font: 600 .95rem Georgia, serif;
+  cursor: pointer;
+}
+.anniversary-welcome button:hover { background: #601326; }
+.anniversary-welcome button:focus-visible { outline: 2px solid #791b30; outline-offset: 4px; }
+.anniversary-welcome button:disabled { opacity: .65; }
+.anniversary-welcome .anniversary-welcome-signature { margin-top: 1rem; font-style: italic; }
+.anniversary-welcome .anniversary-welcome-status:not(:empty) { margin-top: .6rem; font-size: .85rem; }
+.anniversary-welcome-web {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 4.75rem;
+  aspect-ratio: 1;
+  pointer-events: none;
+  opacity: .2;
+  background:
+    repeating-radial-gradient(circle at top left, transparent 0 13px, #791b30 13px 14px, transparent 14px 17px),
+    repeating-conic-gradient(from 90deg at top left, #791b30 0deg 1deg, transparent 1deg 22.5deg);
+  mask-image: radial-gradient(circle at top left, #000 54%, transparent 72%);
+}
+.anniversary-welcome-web:nth-child(2) { inset-inline: auto 0; transform: scaleX(-1); }
+.anniversary-welcome-hearts { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.anniversary-welcome-hearts span {
+  position: absolute;
+  inset-block-end: 1.2rem;
+  inset-inline-start: 8%;
+  opacity: 0;
+  animation: anniversary-welcome-float 2.4s ease-out .1s both;
+}
+.anniversary-welcome-hearts span:nth-child(2) { inset-inline-start: 15%; font-size: .72rem; animation-delay: .3s; }
+.anniversary-welcome-hearts span:nth-child(3) { inset-inline-start: 86%; font-size: 1.12rem; animation-delay: .25s; }
+.anniversary-welcome-hearts span:nth-child(4) { inset-inline-start: 93%; font-size: .62rem; animation-delay: .45s; }
+@keyframes anniversary-welcome-float {
+  0% { opacity: 0; transform: translateY(.5rem); }
+  28% { opacity: .34; }
+  100% { opacity: 0; transform: translateY(-8rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anniversary-welcome-hearts { display: none; }
+}

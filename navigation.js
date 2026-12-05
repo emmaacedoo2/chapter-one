@@ -79,6 +79,8 @@ function mountChapterAccount() {
   let selected;
   let generation = 0;
   let accountId;
+  let welcomeScript;
+  let stopWelcome;
   let submitting = false;
   let connectionFailed = false;
 
@@ -189,6 +191,8 @@ function mountChapterAccount() {
       const id = session?.user?.id || null;
       if (id === accountId) return;
       accountId = id;
+      stopWelcome?.();
+      stopWelcome = undefined;
       const revision = ++generation;
       clearSelection();
       dropdown.open = false;
@@ -213,6 +217,14 @@ function mountChapterAccount() {
           const name = profile?.display_name;
           if (name !== 'Dom' && name !== 'Emma') throw new Error('Profile unavailable');
           accountName.textContent = name;
+          if (name === 'Dom') {
+            welcomeScript ??= loadSiteScript('anniversary-welcome.js').catch(() => { welcomeScript = undefined; });
+            void welcomeScript.then(() => {
+              if (revision === generation && typeof watchAnniversaryWelcome === 'function') {
+                stopWelcome = watchAnniversaryWelcome(client);
+              }
+            });
+          }
         } catch {
           if (revision === generation) menuStatus.textContent = 'Chapter One profile unavailable.';
         }
