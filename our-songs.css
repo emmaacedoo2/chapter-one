@@ -226,7 +226,6 @@
 }
 
 .quick-jump-pill:focus-visible,
-.songs-back-top:focus-visible,
 .interactive-vinyl:focus-visible,
 .btn-action-outline:focus-visible,
 .btn-spotify-pill:focus-visible {
@@ -768,34 +767,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .music-battle *, #section-remind *, #section-concerts * { animation: none !important; transition: none !important; }
-}
-
-/* Keep the shortcut outside the content column and in flow on narrow screens. */
-.songs-back-top {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  min-height: 44px;
-  margin: 0 auto 1rem;
-  padding: .35rem .75rem;
-  border: 1px solid #a45c6b;
-  border-radius: 1.5rem;
-  background: #faf8f5;
-  color: #751d39;
-  text-decoration: none;
-  font-size: .8rem;
-  font-weight: 600;
-}
-
-.songs-back-top[hidden] { display: none; }
-.songs-back-top:hover { background: #f6e1e7; }
-
-@media (min-width: 1140px) {
-  .songs-back-top {
-    position: fixed;
-    z-index: 5;
-    right: 1rem;
-    bottom: 1rem;
-    margin: 0;
-  }
 }

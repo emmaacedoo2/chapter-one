@@ -1,0 +1,64 @@
+.chapter-back-row {
+  position: relative;
+  height: .8rem;
+  z-index: 12;
+}
+
+.chapter-back {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: max(.3rem, env(safe-area-inset-left));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #751d39;
+}
+
+.chapter-back-row + .site-background + .spain-guide { padding-block-start: 2rem; }
+
+.chapter-back svg { width: 18px; height: 18px; }
+.chapter-back:hover { color: #8b1e2d; }
+
+/* The original Songs shortcut stays in flow on narrow screens. */
+.chapter-back-top {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 auto 1rem;
+  padding: .35rem .75rem;
+  border: 1px solid #a45c6b;
+  border-radius: 1.5rem;
+  background: #faf8f5;
+  color: #751d39;
+  font: 600 .8rem var(--font-sans, 'DM Sans', Arial, sans-serif);
+  cursor: pointer;
+}
+
+.chapter-back-top[hidden] { display: none; }
+
+body:has(#arcade-stage:not([hidden]), #surfers-stage:not([hidden]), #city-stage:not([hidden])) .chapter-back-top {
+  display: none;
+}
+
+.chapter-back-top:hover { background: #f6e1e7; }
+
+.chapter-back:focus-visible, .chapter-back-top:focus-visible {
+  outline: 3px solid #8b1e2d;
+  outline-offset: 4px;
+}
+
+@media (min-width: 1140px) {
+  .chapter-back-top {
+    position: fixed;
+    z-index: 5;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

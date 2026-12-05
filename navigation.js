@@ -229,11 +229,95 @@ function mountChapterAccount() {
   };
 }
 
+const chapterPages = new Set([
+  'index.html', 'date-ideas.html', 'our-songs.html', 'our-calendar.html', 'movie-night.html',
+  'our-bucket-list.html', 'our-travels.html', 'our-arcade.html', 'our-little-corner.html',
+  'spain.html', 'pittsburgh.html', 'spanish-with-emma.html'
+]);
+
+function chapterDestination(address, home) {
+  if (!address) return null;
+  try {
+    const url = new URL(address);
+    const directory = new URL('.', home).pathname;
+    if (url.origin !== home.origin || !url.pathname.startsWith(directory)) return null;
+    const page = url.pathname.slice(directory.length) || 'index.html';
+    return chapterPages.has(page) ? { url, page } : null;
+  } catch {
+    return null;
+  }
+}
+
+function mountChapterShortcuts() {
+  const header = document.querySelector('.site-header, .top');
+  const wordmark = header.querySelector('.site-wordmark, .wordmark');
+  const home = new URL('index.html', location.href);
+  const current = chapterDestination(location.href, home);
+
+  if (current?.page !== 'index.html') {
+    const browserHistory = window.navigation;
+    const entries = browserHistory?.entries?.() ?? [];
+    let previousEntry;
+    let destination;
+    for (let index = (browserHistory?.currentEntry?.index ?? 0) - 1; index >= 0; index--) {
+      const previous = chapterDestination(entries[index]?.url, home);
+      if (!previous) break;
+      if (previous.page !== current?.page) {
+        previousEntry = entries[index];
+        destination = previous;
+        break;
+      }
+    }
+    if (!destination) {
+      const referrer = chapterDestination(document.referrer, home);
+      if (referrer?.page !== current?.page) destination = referrer;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'chapter-back-row';
+    const back = document.createElement('a');
+    back.className = 'chapter-back';
+    back.href = destination?.url ?? home;
+    back.setAttribute('aria-label', destination ? 'Back to previous Chapter One page' : 'Back to Home');
+    back.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg>';
+    if (previousEntry) back.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const goToDestination = () => location.assign(destination.url.href);
+      try {
+        browserHistory.traverseTo(previousEntry.key).committed.catch(goToDestination);
+      } catch {
+        goToDestination();
+      }
+    });
+    row.append(back);
+    header.after(row);
+  }
+
+  const top = document.createElement('button');
+  top.type = 'button';
+  top.className = 'chapter-back-top';
+  top.textContent = '↑ Back to top';
+  top.hidden = true;
+  const footer = document.querySelector('footer.site-signature');
+  if (footer) footer.before(top);
+  else document.body.append(top);
+  const update = () => { top.hidden = window.scrollY < 650; };
+  top.addEventListener('click', () => {
+    wordmark.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('pageshow', update);
+  update();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   // The maintenance URL only reveals the controls. Existing import checks still apply.
   if (new URLSearchParams(location.search).get('migration') === '1') {
     document.querySelectorAll('[data-migration-tools]').forEach(section => { section.hidden = false; });
   }
+  mountChapterShortcuts();
   const account = mountChapterAccount();
   try {
     if (typeof TravelBackend === 'undefined') await loadSiteScript('our-travels-storage.js?v=chapter-account');

@@ -584,12 +584,4 @@ const MusicApp = {
   }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-  MusicApp.init();
-
-  const backToTop = document.getElementById('songs-back-top');
-  const updateBackToTop = () => { backToTop.hidden = window.scrollY < 650; };
-  window.addEventListener('scroll', updateBackToTop, { passive: true });
-  window.addEventListener('pageshow', updateBackToTop);
-  updateBackToTop();
-});
+document.addEventListener('DOMContentLoaded', () => MusicApp.init());
